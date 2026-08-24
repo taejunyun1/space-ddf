@@ -8,16 +8,19 @@ const COMMON_HEADERS = {
 
 const HTML_CSP = [
   "default-src 'self'",
-  "script-src 'self' https://static.cloudflareinsights.com https://challenges.cloudflare.com",
+  "script-src 'self' https://static.cloudflareinsights.com https://maps.googleapis.com https://maps.gstatic.com https://www.googletagmanager.com https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com https://fastly.jsdelivr.net",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.googleapis.com https://*.ggpht.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://stats.g.doubleclick.net",
   "frame-src https://challenges.cloudflare.com https://www.google.com",
-  "connect-src 'self' https://challenges.cloudflare.com",
+  "connect-src 'self' https://space-ddf-archive-api.taejunyun.workers.dev https://maps.googleapis.com https://maps.gstatic.com https://*.googleapis.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://stats.g.doubleclick.net https://cloudflareinsights.com https://challenges.cloudflare.com",
+  "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
+  "worker-src 'none'",
+  'upgrade-insecure-requests',
 ].join('; ')
 
 const JSON_CSP = "default-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"

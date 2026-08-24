@@ -26,4 +26,6 @@ test('HTML policy allows existing styles but denies framing and unsafe forms', a
   assert.match(csp, /base-uri 'self'/)
   assert.match(csp, /form-action 'self'/)
   assert.match(csp, /style-src 'self' 'unsafe-inline'/)
+  assert.match(csp, /www\.googletagmanager\.com/)
+  assert.match(csp, /challenges\.cloudflare\.com/)
 })
