@@ -8,6 +8,11 @@ npx wrangler r2 bucket create space-ddf-content-assets
 
 Pages 프로젝트에는 `CONTENT_ASSETS` 이름으로 버킷을 연결한다. `wrangler.jsonc`와 `wrangler.pages.example.jsonc`에 동일한 바인딩이 정의돼 있다.
 
+`space-ddf-rental-ops` Worker에도 같은 `CONTENT_ASSETS` R2 바인딩이 필요하다. 휴지통으로 이동한
+콘텐츠는 `purge_after` 30일이 지난 뒤 스케줄 Worker가 R2 객체와 D1 종속 행을 함께 정리한다.
+실패한 포스터 교체는 기존 행과 객체를 먼저 보존하며, 성공한 교체는 D1 전환 뒤 이전 immutable
+객체를 정리한다. 정리 실패는 다음 스케줄 실행에서 재시도된다.
+
 ## 2. D1 마이그레이션
 
 로컬 검증:
@@ -20,6 +25,7 @@ npx wrangler d1 migrations apply space-ddf-rentals --local
 
 ```bash
 npx wrangler d1 migrations apply space-ddf-rentals --remote
+npx wrangler deploy -c wrangler.rental-ops.jsonc
 ```
 
 ## 3. 기존 콘텐츠 확인과 이전

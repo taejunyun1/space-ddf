@@ -12,17 +12,17 @@
       <p v-if="!contents.length" class="empty">콘텐츠가 없습니다.</p>
     </aside>
 
-    <ContentEditor v-if="draft" v-model="draft" v-model:section="activeSection" @upload="uploadAsset" @update-asset="updateAsset" @delete-asset="deleteAsset" />
+    <ContentEditor v-if="draft" :model-value="draft" v-model:section="activeSection" @update:modelValue="handleDraftUpdate" @upload="uploadAsset" @update-asset="updateAsset" @delete-asset="deleteAsset" />
     <section v-else class="empty-editor"><h2>콘텐츠를 선택하거나 새로 만드세요.</h2></section>
     <ContentPublishPanel v-if="draft" :content="draft" :validation="validation" :save-state-label="saveStateLabel"
-      @preview="preview" @publish="publish" @unpublish="unpublish" @trash="trash" @restore="restore" @duplicate="duplicate" @focus-field="focusField" />
+      @save="save" @preview="preview" @publish="publish" @unpublish="unpublish" @trash="trash" @restore="restore" @duplicate="duplicate" @focus-field="focusField" />
     <aside v-else class="empty-panel"></aside>
     <p v-if="notice" class="notice">{{ notice }}</p>
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import ContentEditor from '@/components/admin/ContentEditor.vue'
 import ContentPublishPanel from '@/components/admin/ContentPublishPanel.vue'
 import {
@@ -39,13 +39,12 @@ const activeSection = ref('basic')
 const query = ref('')
 const notice = ref('')
 const saveState = ref('saved')
-let saveTimer
 let searchTimer
 const filters = [
   { label: '전체', value: '' }, { label: 'Show', value: 'show' }, { label: 'Project', value: 'project' },
   { label: '임시', value: 'draft' }, { label: '공개', value: 'published' }, { label: '휴지통', value: 'trash' },
 ]
-const saveStateLabel = computed(() => ({ saving: '저장 중…', saved: '저장됨', failed: '저장 실패' }[saveState.value]))
+const saveStateLabel = computed(() => ({ saving: '저장 중…', saved: '저장됨', unsaved: '저장 필요', failed: '저장 실패' }[saveState.value] || '저장됨'))
 const validation = computed(() => {
   if (!draft.value) return {}
   const fields = {}
@@ -59,13 +58,6 @@ const validation = computed(() => {
   return fields
 })
 
-watch(draft, (next, previous) => {
-  if (!next?.id || next.id !== previous?.id) return
-  clearTimeout(saveTimer)
-  saveState.value = 'saving'
-  saveTimer = setTimeout(saveDraft, 500)
-}, { deep: true })
-
 onMounted(loadContents)
 async function loadContents() {
   const type = ['show', 'project'].includes(activeFilter.value) ? activeFilter.value : ''
@@ -74,13 +66,18 @@ async function loadContents() {
   catch (error) { notice.value = error.message }
 }
 function queueSearch() { clearTimeout(searchTimer); searchTimer = setTimeout(loadContents, 300) }
-async function selectContent(item) { draft.value = await fetchAdminContent(item.id); activeSection.value = 'basic' }
+function handleDraftUpdate(next) {
+  draft.value = next
+  saveState.value = 'unsaved'
+}
+async function selectContent(item) { draft.value = await fetchAdminContent(item.id); saveState.value = 'saved'; activeSection.value = 'basic' }
 async function createContent() {
   draft.value = await createAdminContent({ type: ['show', 'project'].includes(activeFilter.value) ? activeFilter.value : 'show', title: '', credits: [], assets: [] })
+  saveState.value = 'saved'
   contents.value.unshift(draft.value)
 }
 async function saveDraft() {
-  clearTimeout(saveTimer)
+  if (!draft.value?.id) return false
   saveState.value = 'saving'
   try {
     const saved = await updateAdminContent(draft.value.id, draft.value)
@@ -94,19 +91,25 @@ async function saveDraft() {
     return false
   }
 }
+async function save() {
+  if (await saveDraft()) notice.value = '변경사항을 저장했습니다.'
+}
 async function uploadAsset(input) {
   try {
     const asset = await uploadAdminContentAsset(draft.value.id, input)
     draft.value = { ...draft.value, assets: [...(draft.value.assets || []), asset] }
+    saveState.value = 'unsaved'
   } catch (error) { notice.value = error.message }
 }
 async function updateAsset({ asset, ...changes }) {
   const updated = await updateAdminContentAsset(draft.value.id, asset.id, { ...asset, ...changes })
   draft.value = { ...draft.value, assets: draft.value.assets.map(item => item.id === asset.id ? updated : item) }
+  saveState.value = 'unsaved'
 }
 async function deleteAsset(asset) {
   await deleteAdminContentAsset(draft.value.id, asset.id)
   draft.value = { ...draft.value, assets: draft.value.assets.filter(item => item.id !== asset.id) }
+  saveState.value = 'unsaved'
 }
 async function publish() {
   if (!await saveDraft()) return

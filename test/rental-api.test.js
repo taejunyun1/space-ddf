@@ -41,7 +41,7 @@ test('availability API returns public windows and distinguishes requested and co
 
   const response = await handleRentalAvailability({
     request: new Request('https://space-ddf.test/api/rentals/availability'),
-    env: { DB: db },
+    env: createRentalEnv(db),
   })
   const payload = await response.json()
 
@@ -89,8 +89,9 @@ test('public rental request API validates and stores a new request', async () =>
       privacyConsent: true,
       privacyPolicyVersion: '2026-07-11',
       idempotencyKey: '123e4567-e89b-42d3-a456-426614174000',
+      turnstileToken: 'test-turnstile-token',
     }),
-    env: { DB: db },
+    env: createRentalEnv(db),
   })
   const payload = await response.json()
   const batchCall = db.calls.find(call => call.type === 'batch')
@@ -117,6 +118,23 @@ test('public rental request API validates and stores a new request', async () =>
   assert.ok(insertCall.values.includes('테스트 팀'))
   assert.ok(insertCall.values.includes('artist@example.com'))
   assert.ok(insertCall.values.includes('pending'))
+})
+
+test('public rental request API rejects missing Turnstile before touching D1', async () => {
+  const { handleCreateRentalRequest } = await import('../src/server/rental-api.mjs')
+  const db = createFakeDb({ windows: [{ id: 'should-not-be-read' }] })
+  const response = await handleCreateRentalRequest({
+    request: createJsonRequest('https://spaceddf.xyz/api/rentals/requests', {
+      applicantName: '보안 테스트 팀', contact: 'artist@example.com', requestedStartDate: '2026-09-13',
+      requestedEndDate: '2026-09-30', supportProgram: 'none', projectDescription: '검증 전 차단',
+      privacyConsent: true, privacyPolicyVersion: '2026-07-11',
+      idempotencyKey: '723e4567-e89b-42d3-a456-426614174000',
+    }),
+    env: { DB: db, TURNSTILE_SECRET_KEY: 'test-secret', TURNSTILE_VERIFY_FETCH: async () => Response.json({ success: false }) },
+  })
+  assert.equal(response.status, 400)
+  assert.equal((await response.json()).error.code, 'turnstile_required')
+  assert.equal(db.calls.length, 0)
 })
 
 test('public rental request API schedules an administrator email after storage', async () => {
@@ -148,12 +166,19 @@ test('public rental request API schedules an administrator email after storage',
       privacyConsent: true,
       privacyPolicyVersion: '2026-07-11',
       idempotencyKey: '223e4567-e89b-42d3-a456-426614174000',
+      turnstileToken: 'test-turnstile-token',
     }),
     env: {
       DB: db,
       RENTAL_NOTIFICATION_EMAIL: {
         send: async message => sentMessages.push(message),
       },
+      TURNSTILE_SECRET_KEY: 'test-secret',
+      TURNSTILE_VERIFY_FETCH: async () => Response.json({
+        success: true,
+        hostname: 'spaceddf.xyz',
+        action: 'rental_request',
+      }),
     },
     waitUntil(task) {
       backgroundTasks.push(task)
@@ -204,8 +229,9 @@ test('public rental request API rejects conflicting active ranges', async () => 
       privacyConsent: true,
       privacyPolicyVersion: '2026-07-11',
       idempotencyKey: '323e4567-e89b-42d3-a456-426614174000',
+      turnstileToken: 'test-turnstile-token',
     }),
-    env: { DB: db },
+    env: createRentalEnv(db),
   })
   const payload = await response.json()
 
@@ -241,8 +267,9 @@ test('public rental request API rejects ranges blocked by admin windows', async 
       privacyConsent: true,
       privacyPolicyVersion: '2026-07-11',
       idempotencyKey: '423e4567-e89b-42d3-a456-426614174000',
+      turnstileToken: 'test-turnstile-token',
     }),
-    env: { DB: db },
+    env: createRentalEnv(db),
   })
   const payload = await response.json()
 
@@ -282,7 +309,7 @@ test('admin window API lists and creates rental availability windows', async () 
 
   const listResponse = await handleListRentalWindows({
     request: new Request('https://space-ddf.test/api/manage/rentals/windows'),
-    env: { DB: db },
+    env: createRentalEnv(db),
   })
   const listPayload = await listResponse.json()
   const createResponse = await handleCreateRentalWindow({
@@ -320,7 +347,7 @@ test('admin window API rejects overlapping available windows', async () => {
       status: 'available',
       label: '중복 가능 일정',
     }),
-    env: { DB: db },
+    env: createRentalEnv(db),
   })
   const payload = await response.json()
 
@@ -376,7 +403,7 @@ test('admin window API refuses to delete windows that intersect active requests'
     request: new Request('https://space-ddf.test/api/manage/rentals/windows/window-2026-10', {
       method: 'DELETE',
     }),
-    env: { DB: db },
+    env: createRentalEnv(db),
     params: { id: 'window-2026-10' },
   })
   const payload = await response.json()
@@ -410,7 +437,7 @@ test('admin status API updates status and writes history', async () => {
       status: 'approved',
       adminNote: '승인 안내 발송',
     }),
-    env: { DB: db },
+    env: createRentalEnv(db),
     params: { id: 'rental_123' },
   })
   const payload = await response.json()
@@ -439,7 +466,7 @@ test('admin status API rejects reactivation when another active request now conf
     request: createJsonRequest('https://space-ddf.test/api/manage/rentals/requests/rental-rejected/status', {
       status: 'approved', adminNote: '',
     }),
-    env: { DB: db }, params: { id: 'rental-rejected' },
+    env: createRentalEnv(db), params: { id: 'rental-rejected' },
   })
   assert.equal(response.status, 409)
   assert.equal((await response.json()).error.code, 'date_conflict')
@@ -456,7 +483,7 @@ test('admin status API does not append history for an unchanged status', async (
   const response = await handleUpdateRentalRequestStatus({
     request: createJsonRequest('https://space-ddf.test/api/manage/rentals/requests/same/status', {
       status: 'reviewing', adminNote: '메모',
-    }), env: { DB: db }, params: { id: 'same' },
+    }), env: createRentalEnv(db), params: { id: 'same' },
   })
   assert.equal(response.status, 200)
   assert.equal(db.calls.some(call => call.sql?.includes('INSERT INTO rental_status_history')), false)
@@ -468,14 +495,15 @@ test('public rental request requires privacy consent and enforces field limits',
     applicantName: '팀', contact: 'artist@example.com', requestedStartDate: '2026-09-01',
     requestedEndDate: '2026-09-02', supportProgram: 'none', projectDescription: '소개',
     privacyPolicyVersion: '2026-07-11', idempotencyKey: '523e4567-e89b-42d3-a456-426614174000',
+    turnstileToken: 'test-turnstile-token',
   }
   const consentResponse = await handleCreateRentalRequest({
-    request: createJsonRequest('https://space-ddf.test/api/rentals/requests', base), env: { DB: createFakeDb() },
+    request: createJsonRequest('https://space-ddf.test/api/rentals/requests', base), env: createRentalEnv(createFakeDb()),
   })
   const lengthResponse = await handleCreateRentalRequest({
     request: createJsonRequest('https://space-ddf.test/api/rentals/requests', {
       ...base, applicantName: '가'.repeat(101), privacyConsent: true,
-    }), env: { DB: createFakeDb() },
+    }), env: createRentalEnv(createFakeDb()),
   })
   assert.equal((await consentResponse.json()).error.code, 'privacy_consent_required')
   assert.equal((await lengthResponse.json()).error.code, 'field_too_long')
@@ -489,7 +517,7 @@ test('public rental request rejects a filled honeypot field', async () => {
       requestedEndDate: '2026-09-02', supportProgram: 'none', projectDescription: 'spam',
       privacyConsent: true, privacyPolicyVersion: '2026-07-11', website: 'https://spam.example',
       idempotencyKey: '623e4567-e89b-42d3-a456-426614174000',
-    }), env: { DB: createFakeDb() },
+    }), env: createRentalEnv(createFakeDb()),
   })
   assert.equal(response.status, 400)
   assert.equal((await response.json()).error.code, 'spam_detected')
@@ -519,7 +547,7 @@ test('admin delete API moves a rental request to the 30-day trash', async () => 
     request: new Request('https://space-ddf.test/api/manage/rentals/requests/rental_delete', {
       method: 'DELETE',
     }),
-    env: { DB: db },
+    env: createRentalEnv(db),
     params: { id: 'rental_delete' },
   })
   const payload = await response.json()
@@ -610,6 +638,20 @@ function createJsonRequest(url, body) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
+
+function createRentalEnv(db, extra = {}) {
+  return {
+    DB: db,
+    TURNSTILE_SECRET_KEY: 'test-secret',
+    TURNSTILE_EXPECTED_HOSTNAME: 'space-ddf.test',
+    TURNSTILE_VERIFY_FETCH: async () => Response.json({
+      success: true,
+      hostname: 'space-ddf.test',
+      action: 'rental_request',
+    }),
+    ...extra,
+  }
 }
 
 function createFakeDb({

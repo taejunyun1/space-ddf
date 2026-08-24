@@ -133,8 +133,7 @@ export async function handlePublicContentRequest(context) {
       WHERE (? = '' OR type = ?)
       ORDER BY published_at DESC
     `).bind(type, type).all(),
-      db.prepare(`SELECT slug FROM contents WHERE deleted_at IS NULL AND (? = '' OR type = ?)`)
-        .bind(type, type).all(),
+      db.prepare(`SELECT slug FROM content_publications WHERE (? = '' OR type = ?)`).bind(type, type).all(),
     ])
     return json({
       data: result.results.map(row => JSON.parse(row.payload_json)),
@@ -369,32 +368,45 @@ async function uploadAsset(env, contentId, request) {
   const id = crypto.randomUUID()
   const ext = extensionForMime(file.type)
   const key = `contents/${contentId}/original/${id}.${ext}`
+  let previous = null
   if (role === 'poster' || role === 'preview') {
-    const previous = await db.prepare(`
+    previous = await db.prepare(`
       SELECT * FROM content_assets WHERE content_id=? AND role=? AND deleted_at IS NULL
     `).bind(contentId, role).first()
-    if (previous) {
-      await bucket.delete([previous.r2_key_original, previous.r2_key_web, previous.r2_key_thumbnail].filter(Boolean))
-      await db.prepare(`DELETE FROM content_assets WHERE id=?`).bind(previous.id).run()
-    }
   }
-  await db.prepare(`
+  try {
+    await bucket.put(key, bytes, { httpMetadata: { contentType: file.type } })
+  } catch (error) {
+    await bucket.delete(key).catch(() => {})
+    return jsonError(503, 'asset_upload_failed', '이미지 업로드에 실패했습니다. 다시 시도해주세요.')
+  }
+  const now = new Date().toISOString()
+  const statements = []
+  if (previous) {
+    statements.push(db.prepare(`
+      UPDATE content_assets SET deleted_at=?
+      WHERE id=? AND content_id=? AND deleted_at IS NULL
+    `).bind(now, previous.id, contentId))
+  }
+  statements.push(db.prepare(`
     INSERT INTO content_assets (
       id, content_id, role, r2_key_original, mime_type, byte_size, alt_text,
       caption, sort_order, upload_status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ready')
   `).bind(
     id, contentId, role, key, file.type, file.size,
     String(form.get('altText') || ''), String(form.get('caption') || ''),
     Number(form.get('sortOrder') || 0),
-  ).run()
+  ))
   try {
-    await bucket.put(key, bytes, { httpMetadata: { contentType: file.type } })
-    await db.prepare(`UPDATE content_assets SET upload_status='ready' WHERE id=?`).bind(id).run()
+    await db.batch(statements)
   } catch (error) {
     await bucket.delete(key).catch(() => {})
-    await db.prepare(`UPDATE content_assets SET upload_status='failed' WHERE id=?`).bind(id).run()
     return jsonError(503, 'asset_upload_failed', '이미지 업로드에 실패했습니다. 다시 시도해주세요.')
+  }
+  if (previous) {
+    const oldKeys = [previous.r2_key_original, previous.r2_key_web, previous.r2_key_thumbnail].filter(Boolean)
+    if (oldKeys.length) await bucket.delete(oldKeys).catch(() => {})
   }
   return json({ data: mapAssetRow(await db.prepare(`SELECT * FROM content_assets WHERE id=?`).bind(id).first()) }, 201)
 }
@@ -507,7 +519,7 @@ function publicPayload(content) {
 }
 
 function publicBody(body) {
-  return String(body || '').split(/\n\s*\n/).map(value => value.trim()).filter(Boolean)
+  return String(body || '').split(/\n+/).map(value => value.trim()).filter(Boolean)
 }
 
 function publicCredits(credits = []) {

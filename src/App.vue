@@ -25,8 +25,8 @@
       <span class="bar"></span>
     </button>
       <nav class="archive-site-nav" aria-label="콘텐츠 바로가기">
-        <router-link to="/home#show">Show</router-link>
-        <router-link to="/home#project">Project</router-link>
+        <router-link to="/home#show" :class="{ active: activeTopSection === 'show' }">Show</router-link>
+        <router-link to="/home#project" :class="{ active: activeTopSection === 'project' }">Project</router-link>
         <router-link to="/archive-map">Archive</router-link>
         <button type="button" class="archive-about-trigger" @click="toggleAside">About</button>
         <router-link to="/rental">Rental</router-link>
@@ -125,6 +125,15 @@ const isAsideOpen = ref(false)
 const asideRef = ref(null)
 const menuButtonRef = ref(null)
 const showSidebarMap = computed(() => Boolean(route.name) && route.name !== 'archive-route')
+const activeTopSection = computed(() => {
+  if (route.name === 'show-detail') return 'show'
+  if (route.name === 'project-detail') return 'project'
+  if (route.name === 'home') {
+    if (route.hash === '#show') return 'show'
+    if (route.hash === '#project') return 'project'
+  }
+  return ''
+})
 
 const toggleAside = () => {
   isAsideOpen.value = !isAsideOpen.value
@@ -371,11 +380,12 @@ overscroll-behavior: none;
   right: 12px;
   z-index: 35;
 
-  width: 30px;
+  width: 36px;
+  min-height: 36px;
 
   border: 1px solid #1C1C1C;
   background: #fff;
-  border-radius: 8px;
+  border-radius: 0;
 
   padding: 6px;
   box-sizing: border-box;
@@ -384,10 +394,12 @@ overscroll-behavior: none;
 .hamburger .bar {
   display: block;
   height: 2px;
-  margin: 3px 0;
+  margin: 0;
   background: #222;
-  width: 100%;
+  width: 22px;
 }
+
+.hamburger .bar + .bar { margin-top: 4px; }
 
 /* 모바일 백드롭 */
 .backdrop {
@@ -505,7 +517,7 @@ overscroll-behavior: none;
 .archive-about-trigger:hover { border-bottom-color: var(--ddf-line); }
 
 .archive-site-nav a:hover,
-.archive-site-nav a.router-link-active { border-bottom-color: var(--ddf-line); }
+.archive-site-nav a.active { border-bottom-color: var(--ddf-line); }
 
 .hamburger {
   position: static;
@@ -515,9 +527,9 @@ overscroll-behavior: none;
   justify-self: end;
   flex-direction: column;
   justify-content: center;
-  width: 44px;
-  min-height: 44px;
-  padding: 6px;
+  width: 36px;
+  min-height: 36px;
+  padding: 5px;
   border-radius: 0;
 }
 

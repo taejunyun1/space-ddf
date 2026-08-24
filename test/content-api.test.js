@@ -128,8 +128,23 @@ test('published payload matches the existing detail view body and credit contrac
   const source = fs.readFileSync(new URL('../src/server/content-api.mjs', import.meta.url), 'utf8')
   assert.match(source, /body:\s*publicBody\(content\.body\)/)
   assert.match(source, /credits:\s*publicCredits\(content\.credits\)/)
-  assert.match(source, /split\(\/\\n\\s\*\\n\/\)/)
+  assert.match(source, /split\(\/\\n\+\/\)/)
   assert.match(source, /credit\.label,\s*credit\.value,\s*credit\.url/)
+})
+
+test('public content management slugs come from published snapshots only', () => {
+  const source = fs.readFileSync(path.join(root, 'src/server/content-api.mjs'), 'utf8')
+  const publicHandler = source.slice(source.indexOf('export async function handlePublicContentRequest'), source.indexOf('async function listManagerContents'))
+  assert.match(publicHandler, /SELECT slug FROM content_publications/)
+  assert.doesNotMatch(publicHandler, /SELECT slug FROM contents/)
+})
+
+test('asset replacement writes the new R2 object before switching D1 and cleaning old keys', () => {
+  const source = fs.readFileSync(path.join(root, 'src/server/content-api.mjs'), 'utf8')
+  const upload = source.slice(source.indexOf('async function uploadAsset'), source.indexOf('async function updateAsset'))
+  assert.ok(upload.indexOf('await bucket.put(key') < upload.indexOf('await db.batch(statements)'))
+  assert.ok(upload.indexOf('await db.batch(statements)') < upload.indexOf('await bucket.delete(oldKeys)'))
+  assert.match(upload, /UPDATE content_assets SET deleted_at=/)
 })
 
 test('publishing always adds content to its home list and makes it the latest featured item', async () => {

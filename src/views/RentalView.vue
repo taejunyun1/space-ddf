@@ -130,7 +130,15 @@
             <span>대관 검토와 연락을 위한 개인정보 수집·이용에 동의합니다.</span>
           </label>
 
-          <button class="rental-submit" type="submit" :disabled="isSubmitting">
+          <RentalTurnstile
+            class="rental-form-wide"
+            :site-key="turnstileSiteKey"
+            @verified="form.turnstileToken = $event"
+            @expired="form.turnstileToken = ''"
+            @error="handleTurnstileError"
+          />
+
+          <button class="rental-submit" type="submit" :disabled="isSubmitting || !form.turnstileToken">
             {{ isSubmitting ? '신청 저장 중' : '대관 신청 접수' }}
           </button>
 
@@ -156,6 +164,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import CalendarComponent from '@/components/CalendarComponent.vue'
+import RentalTurnstile from '@/components/RentalTurnstile.vue'
 import { useCalendarStore } from '@/stores/calendar'
 import { fetchRentalAvailability, submitRentalRequest } from '@/services/rentals'
 import { RENTAL_FAQS } from '@/lib/rental-seo.mjs'
@@ -163,6 +172,7 @@ import { trackRentalEvent } from '@/services/rental-analytics'
 
 const calendarStore = useCalendarStore()
 const rentalFaqs = RENTAL_FAQS
+const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
 const bookableWindows = computed(() => calendarStore.bookableWindows)
 const selectedWindow = ref(null)
 const notice = ref('')
@@ -181,6 +191,7 @@ const form = reactive({
   projectIntro: '',
   privacyConsent: false,
   website: '',
+  turnstileToken: '',
 })
 const PRIVACY_POLICY_VERSION = '2026-07-11'
 let idempotencyKey = crypto.randomUUID()
@@ -251,6 +262,11 @@ function formatKoreanDate(dateKey) {
   return `${year}.${month}.${day}`
 }
 
+function handleTurnstileError() {
+  form.turnstileToken = ''
+  notice.value = '보안 인증을 완료한 뒤 신청해주세요.'
+}
+
 async function submitRentalApplication() {
   if (!selectedDateRange.startDate || !selectedDateRange.endDate) {
     notice.value = '캘린더에서 희망 시작일과 종료일을 선택해주세요.'
@@ -264,6 +280,11 @@ async function submitRentalApplication() {
 
   if (!form.privacyConsent) {
     notice.value = '개인정보 수집·이용에 동의해주세요.'
+    return
+  }
+
+  if (!form.turnstileToken) {
+    notice.value = '보안 인증을 완료해주세요.'
     return
   }
 
@@ -281,6 +302,7 @@ async function submitRentalApplication() {
       privacyPolicyVersion: PRIVACY_POLICY_VERSION,
       idempotencyKey,
       website: form.website,
+      turnstileToken: form.turnstileToken,
     })
 
     trackRentalEvent('rental_submit_success', { support_program: form.supportProgram })
@@ -292,11 +314,13 @@ async function submitRentalApplication() {
     form.projectIntro = ''
     form.privacyConsent = false
     form.website = ''
+    form.turnstileToken = ''
     formStarted.value = false
     idempotencyKey = crypto.randomUUID()
     clearSelectedDateRange()
     await loadRentalAvailability()
   } catch (error) {
+    form.turnstileToken = ''
     trackRentalEvent('rental_submit_error', { error_code: error.code || 'unknown' })
     notice.value = error.message || '신청을 저장하지 못했습니다. 잠시 후 다시 시도해주세요.'
   } finally {

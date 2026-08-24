@@ -35,6 +35,7 @@ export function validateRentalRequestInput(input) {
     privacyConsent: input.privacyConsent === true,
     privacyPolicyVersion: normalizeText(input.privacyPolicyVersion),
     idempotencyKey: normalizeText(input.idempotencyKey),
+    turnstileToken: normalizeText(input.turnstileToken),
   }
   if (!normalized.applicantName) throw new RentalApiError(400, 'invalid_request', '신청자/팀명을 입력해주세요.')
   if (!normalized.contact) throw new RentalApiError(400, 'invalid_request', '연락처를 입력해주세요.')

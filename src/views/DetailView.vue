@@ -74,17 +74,19 @@
         </div>
 
         <div class="text-row">
-          <div v-if="item?.body?.length" class="body-block">
+          <section v-if="bodyParas.length" class="body-block detail-copy-intro" aria-labelledby="detail-short-intro-label">
+            <p id="detail-short-intro-label" class="detail-copy-label">짧은 소개</p>
             <p
-              v-for="(para, i) in item.body"
+              v-for="(para, i) in bodyParas"
               :key="'body' + i"
               class="body-text"
             >
               {{ para }}
             </p>
-          </div>
+          </section>
 
-          <div v-if="descriptionParas.length" class="desc-block">
+          <section v-if="descriptionParas.length" class="desc-block detail-copy-body" aria-labelledby="detail-body-label">
+            <p id="detail-body-label" class="detail-copy-label">본문</p>
             <p
               v-for="(d, i) in descriptionParas"
               :key="'desc' + i"
@@ -92,7 +94,7 @@
             >
               {{ d }}
             </p>
-          </div>
+          </section>
         </div>
       </section>
 
@@ -212,6 +214,7 @@ import { useContentStore } from '@/stores/content'
 import VueEasyLightbox from 'vue-easy-lightbox'
 import InstagramIcon from '@/components/icons/InstagramIcon.vue'
 import { formatCreditSummary, groupContentCredits } from '@/lib/credit-links.js'
+import { splitContentParagraphs } from '@/lib/content-text.js'
 
 const props = defineProps({
   type: { type: String, required: false },
@@ -279,13 +282,8 @@ watchEffect(() => {
   }
 })
 
-const descriptionParas = computed(() => {
-  const d = item.value?.description ?? item.value?.desc
-
-  if (!d) return []
-
-  return Array.isArray(d) ? d : [d]
-})
+const bodyParas = computed(() => splitContentParagraphs(item.value?.body))
+const descriptionParas = computed(() => splitContentParagraphs(item.value?.description ?? item.value?.desc))
 
 const creditGroups = computed(() => {
   const grouped = groupContentCredits(item.value?.credits || [])
@@ -523,17 +521,25 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 12px;
   margin-top: 2px;
+  padding: 18px 20px 20px;
+  border-left: 4px solid #1c1c1c;
+  background: #f5f5f5;
 }
 
 .body-text {
   margin: 0;
   white-space: pre-line;
   word-break: break-word;
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  line-height: 1.75;
 }
 
 .desc-block {
   display: grid;
   gap: 10px;
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid #1c1c1c;
 }
 
 .desc-text {
@@ -541,6 +547,19 @@ onBeforeUnmount(() => {
   white-space: pre-line;
   word-break: break-word;
   margin-top: 0;
+  font-family: 'AppleMyungjo', 'Noto Serif KR', 'Batang', serif;
+  font-size: 1.02em;
+  line-height: 1.9;
+}
+
+.detail-copy-label {
+  margin: 0 0 2px;
+  color: #555;
+  font-family: 'D2Coding', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 
 /* ===== 갤러리 ===== */

@@ -74,6 +74,29 @@ test('content manager uses the approved navigation editor and publish panels', (
   assert.match(source, /목록과 Recent Updated에 공개했습니다/)
 })
 
+test('content manager exposes an explicit save action for draft edits', () => {
+  const manager = read('src/views/AdminContentsView.vue')
+  const panel = read('src/components/admin/ContentPublishPanel.vue')
+
+  assert.match(manager, /@save="save"/)
+  assert.match(manager, /async function save\(/)
+  assert.doesNotMatch(manager, /watch\(draft/)
+  assert.match(panel, /저장/)
+  assert.match(panel, /\$emit\('save'\)/)
+})
+
+test('detail text splits blank-line separated copy into distinct paragraphs', async () => {
+  const { splitContentParagraphs } = await import('../src/lib/content-text.js')
+
+  assert.deepEqual(
+    splitContentParagraphs('첫 번째 문단\n두 번째 문단\n\n세 번째 문단'),
+    ['첫 번째 문단', '두 번째 문단', '세 번째 문단'],
+  )
+  assert.deepEqual(splitContentParagraphs(['첫 번째\n\n두 번째', '세 번째']), [
+    '첫 번째', '두 번째', '세 번째',
+  ])
+})
+
 test('content editor makes Show or Project explicit and removes manual exposure switches', () => {
   const source = read('src/components/admin/ContentEditor.vue')
 
@@ -98,6 +121,18 @@ test('content editor defers text updates while a Korean IME composition is activ
   target.value = '나'
   finishTextComposition({ target }, value => updates.push(value))
   assert.deepEqual(updates, ['나'])
+})
+
+test('content copy keeps the short intro and body visually distinct', () => {
+  const editor = read('src/components/admin/ContentEditor.vue')
+  const detail = read('src/views/DetailView.vue')
+
+  assert.match(editor, /class="copy-field short-intro-field"/)
+  assert.match(editor, /class="copy-field body-field"/)
+  assert.match(detail, /class="detail-copy-label"[^>]*>짧은 소개/)
+  assert.match(detail, /class="detail-copy-label"[^>]*>본문/)
+  assert.match(detail, /class="body-block detail-copy-intro"/)
+  assert.match(detail, /class="desc-block detail-copy-body"/)
 })
 
 test('detail credits render Instagram URLs as accessible SVG icon links', () => {

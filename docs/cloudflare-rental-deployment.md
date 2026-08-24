@@ -21,6 +21,9 @@ The active manager APIs are deployed under:
 - `GET /api/manage/rentals/requests`
 - `PATCH /api/manage/rentals/requests/:id/status`
 
+The required WAF budgets and post-deploy header checks are documented in
+`docs/cloudflare-security-operations.md`.
+
 The removed `/api/admin/*` aliases are not deployed. Manager APIs exist only under `/api/manage/*`.
 
 ## D1 Setup
@@ -63,9 +66,14 @@ Set production secrets:
 ```bash
 npx wrangler pages secret put MANAGE_AUTH_PASSWORD --project-name space-ddf-home
 npx wrangler pages secret put MANAGE_AUTH_SECRET --project-name space-ddf-home
+npx wrangler pages secret put TURNSTILE_SECRET_KEY --project-name space-ddf-home
 ```
 
 `MANAGE_AUTH_PASSWORD` is the password typed on the `/admin` login screen. `MANAGE_AUTH_SECRET` signs the manager session cookie and should be a long random string. Do not commit either value.
+
+Set the matching public `VITE_TURNSTILE_SITE_KEY` in the Pages build environment and
+`TURNSTILE_EXPECTED_HOSTNAME=spaceddf.xyz`. The Turnstile secret is server-only; do not put it in
+`.env.production` or any client bundle. Local tests may use Cloudflare's documented test widget keys.
 
 ## Rental Notification Email
 

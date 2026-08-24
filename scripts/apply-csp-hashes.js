@@ -16,6 +16,7 @@ const CSP_BASE = {
     'https://maps.googleapis.com',
     'https://maps.gstatic.com',
     'https://www.googletagmanager.com',
+    'https://challenges.cloudflare.com',
   ],
   imgSrc: [
     "'self'",
@@ -30,7 +31,7 @@ const CSP_BASE = {
     'https://*.google-analytics.com',
     'https://stats.g.doubleclick.net',
   ],
-  frameSrc: ['https://www.google.com'],
+  frameSrc: ['https://www.google.com', 'https://challenges.cloudflare.com'],
   connectSrc: [
     "'self'",
     'https://space-ddf-archive-api.taejunyun.workers.dev',
@@ -42,6 +43,7 @@ const CSP_BASE = {
     'https://*.google-analytics.com',
     'https://stats.g.doubleclick.net',
     'https://cloudflareinsights.com',
+    'https://challenges.cloudflare.com',
   ],
   manifestSrc: ["'self'"],
 }
@@ -84,6 +86,10 @@ function inlineScriptHashes(htmlFiles) {
     let match
 
     while ((match = inlineScriptPattern.exec(html)) !== null) {
+      const openingTag = match[0].slice(0, match[0].indexOf('>') + 1)
+      const typeMatch = openingTag.match(/\btype=["']([^"']+)["']/i)
+      const type = typeMatch ? typeMatch[1].toLowerCase() : ''
+      if (type && !['text/javascript', 'application/javascript', 'module'].includes(type)) continue
       if (!match[1]) continue
 
       hashes.add(`'sha256-${crypto
@@ -155,7 +161,7 @@ function replaceHtaccessCsp(file, csp) {
     `Header always set Content-Security-Policy "${csp}"`,
   )
 
-  if (updated === source) {
+  if (!/Header always set Content-Security-Policy/.test(source)) {
     throw new Error(`Content-Security-Policy header not found in ${path.relative(root, file)}`)
   }
 
@@ -171,7 +177,7 @@ function replaceHeadersCsp(file, csp) {
     `$1Content-Security-Policy: ${csp}`,
   )
 
-  if (updated === source) {
+  if (!/^\s*Content-Security-Policy: /m.test(source)) {
     throw new Error(`Content-Security-Policy header not found in ${path.relative(root, file)}`)
   }
 

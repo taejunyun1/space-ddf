@@ -75,12 +75,22 @@ test('app shell exposes the approved top-level Archive Index navigation', () => 
   assert.match(app, />About</)
   assert.ok(app.indexOf('>About<') < app.indexOf('>Rental<'))
   assert.match(app, /grid-template-columns:\s*1fr/)
-  assert.match(app, /<router-link to="\/home#show">Show<\/router-link>/)
+  assert.match(app, /<router-link to="\/home#show"[^>]*>Show<\/router-link>/)
   assert.match(router, /if \(to\.hash\) return \{ el: to\.hash/)
   assert.match(app, /:inert="isAsideOpen \? undefined : ''"/)
   assert.match(app, /min-height:\s*44px/)
   assert.match(app, /const wasOpen = isAsideOpen\.value/)
   assert.match(app, /if \(wasOpen\) nextTick\(\(\) => menuButtonRef\.value\?\.focus\(\)\)/)
+})
+
+test('app shell highlights only the current show or project section and keeps the menu compact', () => {
+  const app = read('src/App.vue')
+
+  assert.match(app, /activeTopSection === 'show'/)
+  assert.match(app, /activeTopSection === 'project'/)
+  assert.doesNotMatch(app, /a\.router-link-active \{ border-bottom-color/)
+  assert.match(app, /\.hamburger[\s\S]*?width:\s*36px/)
+  assert.match(app, /\.hamburger[\s\S]*?min-height:\s*36px/)
 })
 
 test('home shows opening hours and exposes every Recent poster in a vertical responsive grid', () => {

@@ -4,6 +4,7 @@ import {
   RENTAL_STATUS_VALUES,
 } from '../domain/rental-statuses.mjs'
 import { RentalApiError as ApiError } from './rental-api-error.mjs'
+import { verifyTurnstileToken } from './turnstile.mjs'
 import {
   assertMaxLength,
   readRentalJsonBody as readJsonBody,
@@ -53,8 +54,16 @@ export async function handleRentalAvailability(context) {
 
 export async function handleCreateRentalRequest(context) {
   try {
-    const db = getDb(context.env)
     const input = validateRentalRequestInput(await readJsonBody(context.request))
+    await verifyTurnstileToken({
+      token: input.turnstileToken,
+      secret: context.env.TURNSTILE_SECRET_KEY,
+      expectedHostname: context.env.TURNSTILE_EXPECTED_HOSTNAME || 'spaceddf.xyz',
+      expectedAction: 'rental_request',
+      remoteIp: context.request.headers.get('cf-connecting-ip') || '',
+      fetchImpl: context.env.TURNSTILE_VERIFY_FETCH || globalThis.fetch,
+    })
+    const db = getDb(context.env)
     const existingIdempotentRequest = await db
       .prepare(`
         SELECT *
