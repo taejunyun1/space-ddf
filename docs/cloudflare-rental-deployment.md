@@ -92,7 +92,7 @@ Set the matching public `VITE_TURNSTILE_SITE_KEY` in the Pages build environment
 3. `npx wrangler deploy -c wrangler.email-worker.jsonc`로 전용 Worker를 먼저 배포합니다.
 4. `npx wrangler deploy -c wrangler.rental-ops.jsonc`로 메일 재시도·휴지통 정리 Worker를 배포합니다.
 5. `npx wrangler deploy -c wrangler.www-redirect.jsonc`로 `www.spaceddf.xyz` 요청을 대표 도메인 `spaceddf.xyz`로 301 이동시킵니다.
-5. `npx wrangler pages deploy dist --project-name space-ddf-home`으로 Pages를 배포합니다.
+5. `npm run deploy:pages`로 Pages를 배포합니다. 이 명령은 대표 도메인 `spaceddf.xyz`가 연결된 프로덕션 브랜치 `space-ddf`를 명시하므로 `main` 미리보기 배포와 혼동하지 않습니다.
 6. Pages 프로젝트의 `RENTAL_NOTIFICATION_EMAIL` Service Binding이 `space-ddf-rental-email`을 가리키는지 확인합니다.
 7. 공개 대관 페이지에서 테스트 신청을 한 건 접수합니다.
 8. `space.ddf@gmail.com` 수신 여부와 답장 주소를 확인합니다.

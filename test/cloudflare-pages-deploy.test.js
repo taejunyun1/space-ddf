@@ -26,6 +26,19 @@ test('package exposes a Pages smoke command for deployed previews', () => {
   assert.match(smoke, /getHttpClient/)
 })
 
+test('production deploy command targets the branch connected to spaceddf.xyz', () => {
+  const pkg = JSON.parse(readProjectFile('package.json'))
+  const docs = readProjectFile('docs/cloudflare-rental-deployment.md')
+
+  assert.equal(
+    pkg.scripts['deploy:pages'],
+    'npm run build:pages && npx wrangler pages deploy dist --project-name space-ddf-home --branch space-ddf --commit-dirty=true'
+  )
+  assert.match(docs, /npm run deploy:pages/)
+  assert.match(docs, /프로덕션 브랜치 `space-ddf`/)
+  assert.doesNotMatch(docs, /wrangler pages deploy dist --project-name space-ddf-home`/)
+})
+
 test('Cloudflare Pages rental backend documents D1 binding and migration setup', () => {
   const wranglerExample = readProjectFile('wrangler.pages.example.jsonc')
   const docs = readProjectFile('docs/cloudflare-rental-deployment.md')
