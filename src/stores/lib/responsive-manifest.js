@@ -1905,6 +1905,88 @@ const responsiveManifest = {
         }
       ]
     },
+    "radar-without-a-signal-copy-4952": {
+      "poster": [
+        {
+          "width": 511,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/poster-511w.webp"
+        },
+        {
+          "width": 900,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/poster-900w.webp"
+        }
+      ],
+      "view-01": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-01-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-01-1280w.webp"
+        }
+      ],
+      "view-02": [
+        {
+          "width": 480,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-02-480w.webp"
+        },
+        {
+          "width": 854,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-02-854w.webp"
+        }
+      ],
+      "view-03": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-03-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-03-1280w.webp"
+        }
+      ],
+      "view-04": [
+        {
+          "width": 480,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-04-480w.webp"
+        },
+        {
+          "width": 854,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-04-854w.webp"
+        }
+      ],
+      "view-05": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-05-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-05-1280w.webp"
+        }
+      ],
+      "view-06": [
+        {
+          "width": 480,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-06-480w.webp"
+        },
+        {
+          "width": 854,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-06-854w.webp"
+        }
+      ],
+      "view-07": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-07-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/radar-without-a-signal-copy-4952/view-07-1280w.webp"
+        }
+      ]
+    },
     "seokwoo": {
       "img1": [
         {

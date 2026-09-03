@@ -40,10 +40,11 @@ test('Recent Updated prioritizes the server-featured content over exhibition dat
 
 test('content store keeps static data when public hydration fails', () => {
   const source = read('src/stores/lib/content-actions.js')
+  const mergeSource = read('src/stores/lib/content-merge.js')
   assert.match(source, /hydratePublishedContents/)
   assert.match(source, /catch[\s\S]*contentSource = 'static'/)
   assert.match(source, /managedSlugs/)
-  assert.match(source, /fallback\.filter\(item => !managed\.has\(item\.slug\)\)/)
+  assert.match(mergeSource, /fallback\.filter\(item => !managed\.has\(item\.slug\)\)/)
 })
 
 test('static show fallback retains the two latest 2026 exhibitions', () => {

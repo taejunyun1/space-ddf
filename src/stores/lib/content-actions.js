@@ -1,5 +1,6 @@
 // src/stores/lib/content-actions.js
 import { fetchFeaturedContent, fetchPublishedContents } from '@/services/contents'
+import { mergeBySlug } from './content-merge'
 
 export const contentActions = {
   async hydratePublishedContents() {
@@ -49,13 +50,4 @@ export const contentActions = {
   removeShow(slug) {
     this.shows = (this.shows || []).filter(s => s.slug !== slug)
   },
-}
-
-function mergeBySlug(fallback = [], published = [], managedSlugs = [], kind) {
-  const managed = new Set(managedSlugs)
-  const result = new Map(fallback.filter(item => !managed.has(item.slug)).map(item => [item.slug, item]))
-  for (const item of published) {
-    result.set(item.slug, { ...result.get(item.slug), ...item, _kind: kind })
-  }
-  return [...result.values()]
 }

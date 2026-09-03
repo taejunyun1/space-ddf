@@ -1,4 +1,5 @@
 const entries = [
+  ['show', 'radar-without-a-signal-copy-4952'],
   ['show', 'water-photo-automat'],
   ['show', 'absolute'],
   ['show', 'dohoon'],
