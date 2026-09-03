@@ -33,6 +33,8 @@ export function makeShowsFromSlugs(slugs, metaMap, startIndex = 1) {
       type: 'show',
       slug,
       title: meta.title || undefined,
+      startDate: meta.startDate || undefined,
+      endDate: meta.endDate || undefined,
       dateRange: meta.dateRange || '',
       location: meta.location || undefined,
       credits: meta.credits || undefined,

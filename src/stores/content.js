@@ -10,6 +10,8 @@ import { contentActions } from './lib/content-actions'
 
 /** 슬러그 리스트: /src/assets/show/<slug>/ */
 const SHOW_SLUGS = [
+  'radar-without-a-signal-copy-4952',
+  'myulmang-unboxing',
   'water-photo-automat',
   'absolute',
   'dohoon',
@@ -36,6 +38,26 @@ const SHOW_SLUGS = [
 
 /** 슬러그별 메타(여기서 개별 수정) */
 const SHOW_META = {
+  'radar-without-a-signal-copy-4952': {
+    title: '신호없는 레이더, RADAR WITHOUT A SIGNAL',
+    startDate: '2026-08-22',
+    endDate: '2026-09-08',
+    dateRange: '2026. 8. 22. – 09. 08. (MON Closed) / 13:00 – 19:00',
+    location: '스페이스 디디에프 · 광주광역시 동구 충장로46번길 8-8 1층',
+    credits: ['Artists 윤태준', 'Critic 김주원'],
+    body: `1987년 서울 출생. 현재 서울과 광주를 기반으로 활동하며 사진을 주매체로 작업을 이어오고 있다. 사진을 통해 신체와 사물의 지각 방식을 재구성하고, 물질성과 비물질성 사이의 간극을 탐구한다.`,
+    description: `사진은 대상을 기록하고 재현하는 매체이지만 동시에 직접 감각할 수 없는 것을 탐지하고 다른 형태로 변환하는 장치이기도 하다. 《신호 없는 레이더》는 불완전한 감지와 변환의 과정에서 출발해 신체의 움직임, 데이터의 흔적, 사라진 시간과 기억처럼 불완전하게 남겨진 신호들을 수집한다.`,
+  },
+  'myulmang-unboxing': {
+    title: '멸망 언박싱',
+    startDate: '2026-08-01',
+    endDate: '2026-08-12',
+    dateRange: '2026.08.01. - 2026.08.12.',
+    location: 'Space DDF · 13:00 – 18:00',
+    credits: ['Artists 김현석, 신혜란, 정이든, 한지혜, 정한결', 'Curating 신수와', 'Graphic 정한결', 'Support 전남광주통합특별시, 광주문화재단', 'Archive 정한결'],
+    body: ['반품불가. 당신은 이미 배송완료된 삶의 수취인입니다. 언박싱을 시작하십시오.', '광주 사진 매체의 확장 프로젝트 : GPAP'],
+    description: `현역 작가 2인과 광주대학교 사진영상학과 학생들이 함께한 실험적 창작 협업 프로젝트 GPAP(Gwangju Photo Art Project)의 결과전시다. 사진을 기반으로 설치, 퍼포먼스, 미디어 등 매체 간 경계를 허물며 사진 예술의 새로운 확장 가능성을 보여준다.`,
+  },
        suwa: {
     title: '<미완결을 성취하는 법> 신수와 개인전',
     dateRange: '2025.09.30 – 10.12',

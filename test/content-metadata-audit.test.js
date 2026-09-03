@@ -47,6 +47,6 @@ test('metadata audit accepts public string credits and populated custom labels',
 test('all static Project and Show metadata passes the canonical audit', () => {
   const { contents } = exportStaticContent()
 
-  assert.equal(contents.length, 24)
+  assert.equal(contents.length, 26)
   assert.deepEqual(auditContentMetadata(contents), [])
 })

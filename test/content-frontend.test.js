@@ -46,6 +46,23 @@ test('content store keeps static data when public hydration fails', () => {
   assert.match(source, /fallback\.filter\(item => !managed\.has\(item\.slug\)\)/)
 })
 
+test('static show fallback retains the two latest 2026 exhibitions', () => {
+  const source = read('src/stores/content.js')
+  const radar = source.indexOf("'radar-without-a-signal-copy-4952'")
+  const gpap = source.indexOf("'myulmang-unboxing'")
+  const jihye = source.indexOf("'jihye'")
+
+  assert.ok(radar >= 0 && gpap > radar && jihye > gpap)
+  assert.match(source, /신호없는 레이더, RADAR WITHOUT A SIGNAL/)
+  assert.match(source, /광주 사진 매체의 확장 프로젝트 : GPAP/)
+  assert.match(source, /2026\. 8\. 22\. – 09\. 08\./)
+  assert.match(source, /2026\.08\.01\. - 2026\.08\.12\./)
+
+  const helpers = read('src/stores/lib/content-helpers.js')
+  assert.match(helpers, /startDate:\s*meta\.startDate \|\| undefined/)
+  assert.match(helpers, /endDate:\s*meta\.endDate \|\| undefined/)
+})
+
 test('app hydrates managed content before mounting route views', () => {
   const source = read('src/main.js')
   const hydration = source.indexOf('await useContentStore(pinia).hydratePublishedContents()')
