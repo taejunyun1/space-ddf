@@ -22,17 +22,19 @@ test('global styles expose the approved Archive Index tokens', () => {
   }
 })
 
-test('home follows the approved poster-first Archive Index hierarchy', () => {
+test('home follows the approved text-first vertical Archive Index hierarchy', () => {
   const home = read('src/views/HomeView.vue')
 
-  const hero = home.indexOf('class="archive-hero"')
-  const recent = home.indexOf('class="archive-recent"')
-  const field = home.indexOf('class="exhibition-field"')
-  const rental = home.indexOf('class="archive-rental-cta"')
+  const hero = home.indexOf('class="current-record"')
+  const show = home.indexOf('id="show"')
+  const project = home.indexOf('id="project"')
+  const field = home.indexOf('id="field"')
+  const rental = home.indexOf('id="space-rental"')
 
   assert.ok(hero > -1)
-  assert.ok(hero < recent)
-  assert.ok(recent < field)
+  assert.ok(hero < show)
+  assert.ok(show < project)
+  assert.ok(project < field)
   assert.ok(field < rental)
   assert.match(home, /전시 아카이브/)
   assert.match(home, /전시 레이더/)
@@ -49,18 +51,13 @@ test('home content indexes use natural height without nested list scrolling', ()
   assert.doesNotMatch(home, /--bottom-list-height/)
 })
 
-test('mobile home docks Exhibition Field directly above a compact rental CTA', () => {
+test('mobile home keeps Exhibition Field and Rental in document flow', () => {
   const home = read('src/views/HomeView.vue')
-  const mobile = home.match(/@media \(max-width: 768px\)[\s\S]*?<\/style>/)?.[0] || ''
+  const mobile = home.match(/@media \(max-width:760px\)[\s\S]*?<\/style>/)?.[0] || ''
 
-  assert.match(mobile, /\.archive-hero\s*{[\s\S]*grid-template-columns:\s*1fr/)
-  assert.match(mobile, /\.archive-rental-cta\s*{[\s\S]*background:\s*var\(--ddf-signal\)/)
-  assert.match(mobile, /\.exhibition-field\s*{[^}]*position:\s*fixed[^}]*bottom:\s*calc\(40px \+ env\(safe-area-inset-bottom\)/)
-  assert.match(mobile, /\.archive-rental-cta\s*{[^}]*position:\s*fixed[^}]*bottom:\s*0[^}]*height:\s*calc\(40px \+ env\(safe-area-inset-bottom\)/)
-  assert.match(mobile, /\.archive-home\s*{[^}]*padding-bottom:\s*calc\(286px \+ env\(safe-area-inset-bottom\)/)
-  assert.match(mobile, /\.archive-rental-cta\s*{[^}]*margin:\s*0/)
-  assert.match(home, /class="archive-rental-mobile-label">Space Rental · 전시·워크숍 대관/)
-  assert.match(home, /class="archive-rental-mobile-action">신청/)
+  assert.match(mobile, /\.current-record\{min-height:0;grid-template-columns:88px minmax\(0,1fr\)/)
+  assert.doesNotMatch(mobile, /position:\s*fixed/)
+  assert.ok(home.indexOf('id="field"') < home.indexOf('id="space-rental"'))
 })
 
 test('app shell exposes the approved top-level Archive Index navigation', () => {
@@ -72,8 +69,7 @@ test('app shell exposes the approved top-level Archive Index navigation', () => 
   assert.match(app, />Project</)
   assert.match(app, />Archive</)
   assert.match(app, />Rental</)
-  assert.match(app, />About</)
-  assert.ok(app.indexOf('>About<') < app.indexOf('>Rental<'))
+  assert.doesNotMatch(app, />About</)
   assert.match(app, /grid-template-columns:\s*1fr/)
   assert.match(app, /<router-link to="\/home#show"[^>]*>Show<\/router-link>/)
   assert.match(router, /if \(to\.hash\) return \{ el: to\.hash/)
@@ -89,30 +85,22 @@ test('app shell highlights only the current show or project section and keeps th
   assert.match(app, /activeTopSection === 'show'/)
   assert.match(app, /activeTopSection === 'project'/)
   assert.doesNotMatch(app, /a\.router-link-active \{ border-bottom-color/)
-  assert.match(app, /\.hamburger[\s\S]*?width:\s*36px/)
-  assert.match(app, /\.hamburger[\s\S]*?min-height:\s*36px/)
+  assert.match(app, /\.hamburger[\s\S]*?width:\s*44px/)
+  assert.match(app, /\.hamburger[\s\S]*?min-height:\s*44px/)
 })
 
-test('home shows opening hours and exposes every Recent poster in a vertical responsive grid', () => {
+test('home exposes compact thumbnails alongside Show and Project rows', () => {
   const home = read('src/views/HomeView.vue')
 
-  assert.match(home, /recentHours/)
-  assert.match(home, /<dt>Hours<\/dt>/)
-  assert.match(home, /sortByPublishedAtDesc/)
-  assert.doesNotMatch(home, /allSortedByDateDesc\.slice\(0, 8\)/)
-  assert.match(home, /class="ddf-visually-hidden"[^>]*>[\s\S]*item\.title[\s\S]*item\.dateRange/)
-  assert.doesNotMatch(home, /filter:\s*saturate/)
-  assert.match(home, /\.archive-poster-strip\s*{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/)
-  assert.match(home, /@media \(max-width: 1100px\)[\s\S]*\.archive-poster-strip\s*{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/)
-  assert.match(home, /@media \(max-width: 768px\)[\s\S]*\.archive-poster-strip\s*{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/)
-  assert.doesNotMatch(home, /overflow-x:\s*auto/)
-  assert.doesNotMatch(home, /scroll-snap-type/)
-  assert.match(home, /\.archive-record-list time, \.archive-record-list small, \.exhibition-field small\s*{\s*font-size:\s*12px/)
+  assert.match(home, /class:\s*'row-thumb'/)
+  assert.match(home, /src:\s*store\.thumbOf\(item\)/)
+  assert.match(home, /\.archive-row:hover \.row-thumb/)
+  assert.match(home, /\.thumb-slot\{display:none\}/)
 })
 
-test('desktop hero contains long Korean titles inside the metadata column', () => {
+test('desktop current record contains long Korean titles inside the metadata column', () => {
   const home = read('src/views/HomeView.vue')
 
-  assert.match(home, /\.archive-hero-copy h2\s*{[^}]*overflow-wrap:\s*anywhere/)
-  assert.match(home, /font-size:\s*clamp\(30px,\s*3vw,\s*44px\)/)
+  assert.match(home, /\.current-title\{[^}]*max-width:18ch/)
+  assert.match(home, /font-size:clamp\(38px,3vw,46px\)/)
 })

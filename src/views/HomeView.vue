@@ -1,227 +1,80 @@
 <template>
   <div class="archive-home">
     <h1 class="ddf-visually-hidden">Space DDF - 광주 충장로 대안 예술 공간</h1>
-
-    <section v-if="currentShow" class="archive-hero" aria-labelledby="current-show-title">
-      <RouterLink class="archive-hero-poster" :to="recentLink">
-        <img
-          :src="recentHero"
-          :alt="`${currentShow.title} 포스터`"
-          fetchpriority="high"
-          decoding="async"
-        />
-        <span class="archive-hero-poster-meta">
-          <b>{{ recentKindLabel }}</b>
-          <span>{{ currentShow.dateRange }}</span>
-        </span>
-      </RouterLink>
-
-      <div class="archive-hero-info">
-        <p class="archive-index-label">Now showing / 01</p>
-        <div class="archive-hero-copy">
-          <h2 id="current-show-title">{{ currentShow.title }}</h2>
-          <dl>
-            <div v-if="currentShow.dateRange">
-              <dt>Date</dt>
-              <dd>{{ currentShow.dateRange }}</dd>
-            </div>
-            <div v-if="recentLocation">
-              <dt>Location</dt>
-              <dd>{{ recentLocation }}</dd>
-            </div>
-            <div v-if="recentHours">
-              <dt>Hours</dt>
-              <dd>{{ recentHours }}</dd>
-            </div>
-          </dl>
-          <p v-if="recentDescription" class="archive-hero-description">
-            {{ recentDescription }}
-          </p>
+    <section v-if="currentShow" class="current-record" aria-labelledby="current-show-title">
+      <RouterLink class="current-media" :to="currentLink"><img :src="currentHero" :alt="`${currentShow.title} 포스터`" fetchpriority="high" /></RouterLink>
+      <div class="current-info">
+        <p class="current-label"><span>Current Show</span><span>001 / Show</span></p>
+        <div class="current-title-wrap"><h2 id="current-show-title" class="current-title">{{ currentShow.title }}</h2><p class="current-credits">{{ credits(currentShow) }}</p></div>
+        <div class="current-details">
+          <dl><div v-if="currentShow.dateRange"><dt>Date</dt><dd>{{ currentShow.dateRange }}</dd></div><div v-if="currentLocation"><dt>Location</dt><dd>{{ currentLocation }}</dd></div></dl>
+          <p v-if="currentDescription" class="current-description">{{ currentDescription }}</p>
+          <RouterLink class="outline-cta" :to="currentLink"><span>View Show</span><span aria-hidden="true">↗</span></RouterLink>
         </div>
-        <RouterLink class="archive-outline-cta" :to="recentLink">
-          전시 정보 보기 <span aria-hidden="true">→</span>
-        </RouterLink>
       </div>
     </section>
+    <section v-else class="current-empty"><p class="current-label"><span>Current Show</span><span>Preparing</span></p><h2>다음 전시를 준비하고 있습니다.</h2></section>
 
-    <section v-else class="archive-empty-hero">
-      <p class="archive-index-label">Now showing</p>
-      <h2>다음 전시를 준비하고 있습니다.</h2>
+    <section id="show" class="ledger-section" aria-labelledby="show-heading">
+      <header class="section-heading"><h2 id="show-heading">Show</h2><span>{{ countLabel(shows) }}</span></header>
+      <ArchiveList :items="shows" kind="show" />
     </section>
-
-    <section class="archive-recent" aria-labelledby="recent-heading">
-      <header class="archive-section-heading">
-        <h2 id="recent-heading">Recent Updated</h2>
-        <span>{{ recentItems.length }} records</span>
-      </header>
-      <div class="archive-poster-strip">
-        <RouterLink
-          v-for="item in recentItems"
-          :key="`${item._kind || item.type}-${item.slug}`"
-          class="archive-poster-link"
-          :to="store.linkOf(item)"
-          :aria-label="`${item.title} 상세 보기`"
-        >
-          <img :src="store.thumbOf(item)" :alt="`${item.title} 포스터`" loading="lazy" decoding="async" />
-          <span class="ddf-visually-hidden">{{ item.title }} · {{ item.dateRange }}</span>
-        </RouterLink>
-      </div>
+    <section id="project" class="ledger-section" aria-labelledby="project-heading">
+      <header class="section-heading"><h2 id="project-heading">Project</h2><span>{{ countLabel(projects) }}</span></header>
+      <ArchiveList :items="projects" kind="project" />
     </section>
-
-    <div class="archive-lower-grid">
-      <section class="archive-content-index" aria-label="Show와 Project 최신 목록">
-        <div id="show" class="archive-index-column">
-          <header class="archive-section-heading">
-            <h2>Show</h2>
-            <span>{{ shows.length }}</span>
-          </header>
-          <ol class="archive-record-list">
-            <li v-for="(show, index) in shows" :key="show.slug">
-              <RouterLink :to="`/shows/${show.slug}`">
-                <span class="archive-record-number">{{ padIndex(index) }}</span>
-                <span class="archive-record-title">{{ show.title }}</span>
-                <time>{{ show.dateRange }}</time>
-                <small>{{ formatItemCredits(show) }}</small>
-              </RouterLink>
-            </li>
-          </ol>
-        </div>
-
-        <div id="project" class="archive-index-column">
-          <header class="archive-section-heading">
-            <h2>Project</h2>
-            <span>{{ projects.length }}</span>
-          </header>
-          <ol class="archive-record-list">
-            <li v-for="(project, index) in projects" :key="project.slug">
-              <RouterLink :to="`/projects/${project.slug}`">
-                <span class="archive-record-number">{{ padIndex(index) }}</span>
-                <span class="archive-record-title">{{ project.title }}</span>
-                <time>{{ project.dateRange }}</time>
-                <small>{{ formatItemCredits(project) }}</small>
-              </RouterLink>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <section class="exhibition-field" aria-labelledby="field-heading">
-        <header class="archive-section-heading">
-          <h2 id="field-heading">Exhibition Field</h2>
-          <span>Gwangju · Jeonbuk · Jeonnam</span>
-        </header>
-        <nav aria-label="지역 전시 탐색">
-          <RouterLink to="/archive-map">
-            <span class="field-mark" aria-hidden="true">⌖</span>
-            <span><b>전시 아카이브</b><small>진행 중인 전시를 지도와 목록으로 탐색</small></span>
-            <span aria-hidden="true">MAP →</span>
-          </RouterLink>
-          <RouterLink to="/archive-map?mode=radar">
-            <span class="field-mark" aria-hidden="true">◉</span>
-            <span><b>전시 레이더</b><small>현재 위치에서 가까운 전시 확인</small></span>
-            <span aria-hidden="true">NOW →</span>
-          </RouterLink>
-          <RouterLink to="/archive-route">
-            <span class="field-mark" aria-hidden="true">↗</span>
-            <span><b>경로 만들기</b><small>여러 전시장을 골라 경유 경로 구성</small></span>
-            <span aria-hidden="true">ROUTE →</span>
-          </RouterLink>
-        </nav>
-      </section>
-    </div>
-
-    <RouterLink class="archive-rental-cta" to="/rental">
-      <span class="archive-rental-desktop-label"><b>Space Rental</b> / 전시·워크숍 대관 문의</span>
-      <span class="archive-rental-mobile-label">Space Rental · 전시·워크숍 대관</span>
-      <span class="archive-rental-desktop-action">일정 확인 및 신청 <span aria-hidden="true">↗</span></span>
-      <span class="archive-rental-mobile-action">신청 <span aria-hidden="true">↗</span></span>
-    </RouterLink>
+    <section id="field" class="ledger-section" aria-labelledby="field-heading">
+      <header class="section-heading"><h2 id="field-heading">Exhibition Field</h2><span>Gwangju · Jeonbuk · Jeonnam</span></header>
+      <nav class="field-list" aria-label="지역 전시 탐색">
+        <RouterLink class="field-row" to="/archive-map"><span class="field-mark">⌖</span><span class="field-copy"><b>전시 아카이브</b><small>진행 중인 전시를 지도와 목록으로 탐색</small></span><span class="field-action">MAP →</span></RouterLink>
+        <RouterLink class="field-row" to="/archive-map?mode=radar"><span class="field-mark">◉</span><span class="field-copy"><b>전시 레이더</b><small>현재 위치에서 가까운 전시 확인</small></span><span class="field-action">NOW →</span></RouterLink>
+        <RouterLink class="field-row" to="/archive-route"><span class="field-mark">↗</span><span class="field-copy"><b>경로 만들기</b><small>여러 전시장을 골라 경유 경로 구성</small></span><span class="field-action">ROUTE →</span></RouterLink>
+      </nav>
+    </section>
+    <section id="space-rental"><RouterLink class="rental-cta" to="/rental"><span><b>Space Rental</b> / 전시·워크숍 대관 문의</span><span>일정 확인 및 신청 ↗</span></RouterLink></section>
+    <footer class="page-footer"><span>© SPACE DDF · GWANGJU</span><span>8-8, CHUNGJANG-RO 46BEON-GIL, DONG-GU</span></footer>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, defineComponent, h } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useContentStore } from '@/stores/content'
 import { formatCreditSummary } from '@/lib/credit-links.js'
-import { selectCurrentShow, sortByPublishedAtDesc } from '@/lib/home-content.js'
+import { selectCurrentShow } from '@/lib/home-content.js'
 
 const store = useContentStore()
-const projects = computed(() => store.projectsSortedDesc)
 const shows = computed(() => store.showsSortedDesc)
-const currentShow = computed(() => selectCurrentShow(store.shows, store.featuredContent))
-const recentHero = computed(() => store.heroOf(currentShow.value))
-const recentLink = computed(() => store.linkOf(currentShow.value))
-const recentItems = computed(() => sortByPublishedAtDesc(store.allItems))
-const recentKindLabel = computed(() => 'Show')
-const recentLocation = computed(() => currentShow.value?.location || currentShow.value?.venue || '')
-const recentHours = computed(() => currentShow.value?.hours || currentShow.value?.openingHours || '')
-const recentDescription = computed(() => {
-  const value = currentShow.value?.summary || currentShow.value?.excerpt || currentShow.value?.body || ''
-  return String(value).replace(/\s+/g, ' ').trim().slice(0, 150)
+const projects = computed(() => store.projectsSortedDesc)
+const currentShow = computed(() => selectCurrentShow(store.shows, store.featuredContent) || store.showsSortedDesc[0] || null)
+const currentHero = computed(() => store.heroOf(currentShow.value))
+const currentLink = computed(() => store.linkOf(currentShow.value))
+const currentLocation = computed(() => currentShow.value?.location || currentShow.value?.venue || '')
+const currentDescription = computed(() => String(currentShow.value?.summary || currentShow.value?.excerpt || currentShow.value?.description || currentShow.value?.body || '').replace(/\s+/g, ' ').trim().slice(0, 220))
+const credits = item => Array.isArray(item?.credits) ? formatCreditSummary(item.credits) : item?.meta || ''
+const countLabel = items => `${String(items.length).padStart(2, '0')} records`
+const recordIndex = (index, kind) => kind === 'project' ? `P${String(index + 1).padStart(2, '0')}` : String(index + 1).padStart(3, '0')
+
+const ArchiveList = defineComponent({
+  props: { items: { type: Array, default: () => [] }, kind: String },
+  setup(props) {
+    return () => h('ol', { class: 'archive-list' }, props.items.map((item, index) => h('li', { class: 'archive-row', key: item.slug }, [
+      h(RouterLink, { class: 'archive-link', to: store.linkOf(item), 'aria-label': `${item.title} 상세 보기` }),
+      h('span', { class: 'record-index' }, recordIndex(index, props.kind)),
+      h('div', { class: 'record-copy' }, [h('h3', item.title), h('small', credits(item))]),
+      h('time', { class: 'record-date' }, item.dateRange),
+      h('span', { class: 'thumb-slot' }, [h('img', { class: 'row-thumb', src: store.thumbOf(item), alt: '', loading: 'lazy' })]),
+      h('span', { class: 'row-arrow', 'aria-hidden': 'true' }, '→'),
+    ])))
+  },
 })
-
-function padIndex(index) {
-  return String(index + 1).padStart(2, '0')
-}
-
-function formatItemCredits(item) {
-  if (Array.isArray(item?.credits)) return formatCreditSummary(item.credits)
-  return item?.meta || ''
-}
 </script>
 
-<style scoped>
-.archive-home { width: 100%; padding: var(--ddf-page-top) var(--ddf-page-x) 0; overflow-x: clip; }
-.archive-hero { min-height: min(68vh, 680px); display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, .65fr); border: 1px solid var(--ddf-line); background: var(--ddf-paper); }
-.archive-hero-poster { position: relative; display: grid; place-items: center; min-width: 0; padding: var(--ddf-space-4); border-right: 1px solid var(--ddf-line); color: inherit; background: var(--ddf-paper-soft); overflow: hidden; }
-.archive-hero-poster img { display: block; width: 100%; height: 100%; max-height: 640px; object-fit: contain; }
-.archive-hero-poster-meta { position: absolute; inset: auto var(--ddf-space-6) var(--ddf-space-6); display: flex; justify-content: space-between; gap: 12px; padding: 7px 9px; color: #fff; background: rgba(23,23,23,.88); font: 10px/1.2 var(--ddf-font-mono); }
-.archive-hero-info { display: flex; flex-direction: column; padding: var(--ddf-space-4); }
-.archive-index-label { margin: 0; color: var(--ddf-muted); font: 11px/1.2 var(--ddf-font-mono); text-transform: uppercase; }
-.archive-hero-copy { margin: auto 0; }
-.archive-hero-copy h2 { margin: 0 0 28px; max-width: 100%; font-size: clamp(30px, 3vw, 44px); line-height: .92; letter-spacing: -.075em; overflow-wrap: anywhere; word-break: keep-all; }
-.archive-hero-copy dl { margin: 0 0 22px; }
-.archive-hero-copy dl div { display: grid; grid-template-columns: 70px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--ddf-line-soft); font-size: 12px; }
-.archive-hero-copy dt { font-family: var(--ddf-font-mono); color: var(--ddf-muted); }.archive-hero-copy dd { margin: 0; }
-.archive-hero-description { margin: 0; font-size: 13px; line-height: 1.55; }
-.archive-outline-cta { display: flex; justify-content: space-between; min-height: 44px; padding: 13px 12px; border: 1px solid var(--ddf-line); color: inherit; text-decoration: none; font-weight: 700; font-size: 12px; }
-.archive-outline-cta:hover { background: var(--ddf-ink); color: #fff; }
-.archive-empty-hero { padding: 80px 24px; border: 1px solid; }.archive-empty-hero h2 { font-size: clamp(30px, 5vw, 72px); }
-.archive-recent { margin-top: var(--ddf-space-8); }
-.archive-section-heading { min-height: 42px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--ddf-line); }
-.archive-section-heading h2 { margin: 0; font: 700 13px/1.2 var(--ddf-font-mono); text-transform: uppercase; }.archive-section-heading span { color: var(--ddf-muted); font: 10px/1.2 var(--ddf-font-mono); }
-.archive-poster-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-left: 1px solid var(--ddf-line); }
-.archive-poster-link { min-width: 0; aspect-ratio: 3/4; padding: 7px; border-right: 1px solid var(--ddf-line); border-bottom: 1px solid var(--ddf-line); background: #fff; }
-.archive-poster-link img { width: 100%; height: 100%; display: block; object-fit: cover; }
-.archive-lower-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, .55fr); margin-top: var(--ddf-space-8); border-top: 1px solid; }
-.archive-content-index { display: grid; grid-template-columns: 1fr 1fr; border-left: 1px solid; }.archive-index-column { min-width: 0; border-right: 1px solid; }
-.archive-index-column .archive-section-heading, .exhibition-field .archive-section-heading { padding: 0 12px; }
-.archive-record-list { margin: 0; padding: 0; list-style: none; }.archive-record-list a { display: grid; grid-template-columns: 28px minmax(0,1fr) auto; gap: 7px; padding: 12px; border-bottom: 1px solid var(--ddf-line-soft); color: inherit; text-decoration: none; }.archive-record-list a:hover { background: var(--ddf-paper-soft); }
-.archive-record-number, .archive-record-list time { color: var(--ddf-muted); font: 9px/1.4 var(--ddf-font-mono); }.archive-record-title { min-width: 0; font-size: 12px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }.archive-record-list small { grid-column: 2/4; color: var(--ddf-muted); font-size: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.exhibition-field { min-width: 0; border-right: 1px solid; }.exhibition-field nav a { display: grid; grid-template-columns: 26px minmax(0,1fr) auto; align-items: center; gap: 9px; min-height: 68px; padding: 10px 12px; border-bottom: 1px solid; color: inherit; text-decoration: none; }.exhibition-field nav a:hover { background: var(--ddf-route); }.field-mark { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ddf-route); font-size: 11px; }.exhibition-field b,.exhibition-field small { display: block; }.exhibition-field b { font-size: 12px; }.exhibition-field small { margin-top: 3px; color: var(--ddf-muted); font-size: 9px; line-height: 1.35; }.exhibition-field nav a > span:last-child { font: 9px/1 var(--ddf-font-mono); }
-.archive-rental-cta { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 58px; margin-top: var(--ddf-space-8); padding: 0 var(--ddf-space-4); background: var(--ddf-ink); color: #fff; text-decoration: none; font: 11px/1.3 var(--ddf-font-mono); }.archive-rental-cta:hover { background: var(--ddf-signal); }
-.archive-rental-mobile-label, .archive-rental-mobile-action { display: none; }
-
-@media (max-width: 1100px) { .archive-hero { grid-template-columns: minmax(0,1.35fr) minmax(240px,.65fr); }.archive-lower-grid { grid-template-columns: 1fr; }.exhibition-field { border-left: 1px solid; }.archive-poster-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 768px) {
-  .archive-home { padding: 56px 12px 0; padding-bottom: calc(286px + env(safe-area-inset-bottom)); }
-  .archive-hero { min-height: 0; grid-template-columns: 1fr; }
-  .archive-hero-poster { min-height: 62vh; border-right: 0; border-bottom: 1px solid; padding: 9px; }
-  .archive-hero-poster-meta { inset: auto 16px 16px; }
-  .archive-hero-info { padding: 12px; }
-  .archive-hero-copy { margin: 18px 0 14px; }.archive-hero-copy h2 { margin-bottom: 16px; font-size: clamp(32px, 12vw, 52px); }.archive-hero-description { display: none; }
-  .archive-poster-strip { grid-template-columns: minmax(0, 1fr); }
-  .archive-content-index { grid-template-columns: 1fr; }.archive-index-column { border-bottom: 1px solid; }
-  .archive-record-list a { grid-template-columns: 24px minmax(0,1fr); }.archive-record-list time { grid-column: 2; }.archive-record-list small { grid-column: 2; }
-  .archive-lower-grid { margin-top: 24px; }
-  .exhibition-field { position: fixed; z-index: 20; right: 12px; bottom: calc(40px + env(safe-area-inset-bottom)); left: 12px; border: 1px solid var(--ddf-line); background: var(--ddf-paper-soft); }
-  .archive-rental-cta { position: fixed; z-index: 20; right: 0; bottom: 0; left: 0; height: calc(40px + env(safe-area-inset-bottom)); min-height: 0; margin: 0; padding: 0 12px env(safe-area-inset-bottom); gap: 8px; background: var(--ddf-signal); font-size: 11px; white-space: nowrap; }
-  .archive-rental-desktop-label, .archive-rental-desktop-action { display: none; }
-  .archive-rental-mobile-label, .archive-rental-mobile-action { display: block; }
-  .archive-rental-mobile-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .archive-rental-mobile-action { flex: 0 0 auto; text-align: right; }
-  .archive-record-title, .exhibition-field b { font-size: 15px; }
-  .archive-record-list time, .archive-record-list small, .exhibition-field small { font-size: 12px; }
-}
+<style>
+.archive-home{width:100%;padding:var(--ddf-page-top) var(--ddf-page-x) 0;overflow-x:clip}.current-record{min-height:352px;display:grid;grid-template-columns:260px minmax(0,1fr);border:1px solid var(--ddf-line);background:#fff}.current-media{min-width:0;padding:12px;border-right:1px solid var(--ddf-line);background:var(--ddf-paper-soft);overflow:hidden}.current-media img{display:block;width:100%;height:100%;object-fit:cover}.current-info{min-width:0;display:grid;grid-template-columns:minmax(260px,1fr) minmax(280px,.9fr);grid-template-rows:auto 1fr;gap:24px 32px;padding:16px}.current-label{grid-column:1/-1;display:flex;justify-content:space-between;gap:16px;margin:0;color:var(--ddf-muted);font:11px/1.2 var(--ddf-font-mono);text-transform:uppercase}.current-title-wrap,.current-details{align-self:center}.current-title{max-width:18ch;margin:0;font-size:clamp(38px,3vw,46px);font-weight:700;line-height:.98;letter-spacing:-.07em;word-break:keep-all}.current-credits{margin:24px 0 0;color:var(--ddf-muted);font:11px/1.5 var(--ddf-font-mono)}.current-details dl{margin:0 0 16px}.current-details dl div{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--ddf-line);font-size:12px}.current-details dt{color:var(--ddf-muted);font-family:var(--ddf-font-mono);text-transform:uppercase}.current-details dd{margin:0}.current-description{margin:0;font-size:13px;line-height:1.55}.outline-cta{min-height:44px;display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:12px;border:1px solid;color:inherit;text-decoration:none;font-size:12px;font-weight:700}.outline-cta:hover{color:#fff;background:var(--ddf-ink)}.current-empty{min-height:240px;padding:16px;border:1px solid}.current-empty h2{margin-top:64px;font-size:clamp(28px,4vw,46px)}
+.ledger-section{margin-top:64px;scroll-margin-top:64px}.section-heading{min-height:42px;display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid;border-bottom:1px solid}.section-heading h2{margin:0;font:700 13px/1.2 var(--ddf-font-mono);text-transform:uppercase}.section-heading span{color:var(--ddf-muted);font:10px/1.2 var(--ddf-font-mono);text-transform:uppercase}.archive-list{margin:0;padding:0;list-style:none}.archive-row{position:relative;min-height:72px;display:grid;grid-template-columns:44px minmax(0,1fr) 220px 72px 28px;align-items:center;gap:12px;padding:0 12px;border-bottom:1px solid;transition:background 140ms ease}.archive-row:hover,.archive-row:focus-within{background:var(--ddf-paper-soft)}.archive-link{position:absolute;inset:0;z-index:2}.archive-link:focus-visible{outline-offset:-3px}.record-index,.record-date{color:var(--ddf-muted);font:10px/1.35 var(--ddf-font-mono);font-variant-numeric:tabular-nums}.record-date{justify-self:end;text-align:right;white-space:nowrap}.record-copy{min-width:0;padding:8px 0}.record-copy h3{margin:0;overflow:hidden;font-size:16px;line-height:1.25;letter-spacing:-.025em;text-overflow:ellipsis;white-space:nowrap}.record-copy small{display:block;overflow:hidden;margin-top:4px;color:var(--ddf-muted);font:10px/1.4 var(--ddf-font-mono);text-overflow:ellipsis;white-space:nowrap}.thumb-slot{position:relative;z-index:3;width:72px;height:52px;pointer-events:none}.row-thumb{position:absolute;top:50%;left:0;width:72px;height:96px;object-fit:cover;border:1px solid;background:#fff;opacity:0;transform:translateY(-46%);transition:opacity 160ms ease,transform 160ms ease}.archive-row:hover .row-thumb,.archive-row:focus-within .row-thumb{opacity:1;transform:translateY(-50%)}.row-arrow{position:relative;z-index:3;justify-self:end;font:11px/1 var(--ddf-font-mono);pointer-events:none;transition:transform 160ms ease}.archive-row:hover .row-arrow{transform:translateX(4px)}
+.field-list{border-bottom:1px solid}.field-row{min-height:68px;display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid;color:inherit;text-decoration:none}.field-row:last-child{border-bottom:0}.field-row:hover{background:var(--ddf-route)}.field-mark{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ddf-route);font-size:11px}.field-copy b,.field-copy small{display:block}.field-copy b{font-size:13px}.field-copy small{margin-top:3px;color:var(--ddf-muted);font-size:10px}.field-action{font:9px/1 var(--ddf-font-mono)}.rental-cta{min-height:58px;display:flex;justify-content:space-between;align-items:center;gap:24px;margin-top:32px;padding:0 16px;color:#fff;background:var(--ddf-ink);text-decoration:none;font:11px/1.3 var(--ddf-font-mono)}.rental-cta:hover{color:var(--ddf-ink);background:var(--ddf-paper-soft);outline:1px solid;outline-offset:-1px}.page-footer{display:flex;justify-content:space-between;gap:24px;padding:32px 0 24px;color:var(--ddf-muted);font:10px/1.4 var(--ddf-font-mono)}
+@media(max-width:1100px){.current-record{grid-template-columns:220px minmax(0,1fr)}.current-info{grid-template-columns:1fr;gap:16px}.current-title-wrap,.current-details{align-self:start}.current-credits{margin-top:12px}.archive-row{grid-template-columns:40px minmax(0,1fr) 190px 72px 26px}}
+@media (max-width:760px){.archive-home{padding:56px 12px 0}.current-record{min-height:0;grid-template-columns:88px minmax(0,1fr)}.current-media{padding:6px}.current-media img{min-height:126px;object-fit:cover}.current-info{padding:12px;gap:12px}.current-label{font-size:9px}.current-title{font-size:clamp(26px,7.8vw,36px);line-height:1}.current-credits{font-size:10px}.current-details{grid-column:1/-1}.current-description{font-size:12px}.ledger-section{margin-top:48px}.archive-row{min-height:88px;grid-template-columns:32px minmax(0,1fr) 24px;grid-template-rows:auto auto;gap:4px 8px;padding:12px 8px}.record-index{grid-row:1/span 2;align-self:start;padding-top:3px}.record-copy{grid-column:2;grid-row:1;padding:0}.record-copy h3,.record-copy small{white-space:normal;text-overflow:clip}.record-date{grid-column:2;grid-row:2;justify-self:start;text-align:left;white-space:normal}.thumb-slot{display:none}.row-arrow{grid-column:3;grid-row:1/span 2}.field-copy b{font-size:15px}.field-copy small{font-size:12px}.page-footer{flex-direction:column;gap:8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important}}
 </style>

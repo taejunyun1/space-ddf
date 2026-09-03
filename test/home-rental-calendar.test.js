@@ -128,7 +128,7 @@ test('router and side navigation expose rental and the unified admin surface', (
   assert.match(routerSource, /name:\s*'admin'/)
   assert.doesNotMatch(routerSource, /path:\s*'\/admin\/|path:\s*'\/manage/)
   assert.match(appSource, /to="\/rental"/)
-  assert.match(appSource, /대관 신청/)
+  assert.match(appSource, /<span>Rental<\/span><small>04<\/small>/)
   assert.match(smokeSource, /'\/rental'/)
   assert.match(smokeSource, /protectedRoutes = \['\/admin'\]/)
 })
@@ -172,14 +172,14 @@ test('calendar day marks are compact inside date cells', () => {
   assert.match(mobileRule, /height:\s*4px/)
 })
 
-test('home Archive Index uses natural-height content lists without a summary calendar', () => {
+test('home Archive Index uses natural-height vertical ledger lists without a summary calendar', () => {
   const source = readProjectFile('src/views/HomeView.vue')
 
-  assert.match(source, /class="archive-content-index"/)
-  assert.match(source, /class="archive-record-list"/)
+  assert.match(source, /class="ledger-section"/)
+  assert.match(source, /class:\s*'archive-list'/)
   assert.doesNotMatch(source, /CalendarComponent/)
   assert.doesNotMatch(source, /overflow-y:\s*auto/)
-  assert.doesNotMatch(source, /\.archive-record-list\s*{[^}]*max-height:/)
+  assert.doesNotMatch(source, /\.archive-list\s*{[^}]*max-height:/)
 })
 
 test('Recent Updated stays visible after the exhibition date ends', () => {
@@ -194,14 +194,12 @@ test('Recent Updated stays visible after the exhibition date ends', () => {
   assert.doesNotMatch(home, /:date-range="recent\.dateRange"|:desc="recentMeta"/)
 })
 
-test('mobile home docks its full-width rental row after exhibition discovery', () => {
+test('mobile home keeps exhibition discovery and rental in the document flow', () => {
   const source = readProjectFile('src/views/HomeView.vue')
-  const mobile = source.match(/@media \(max-width: 768px\)\s*{[\s\S]*?(?=@media|<\/style>)/)?.[0] || ''
+  const mobile = source.match(/@media \(max-width:760px\)\s*{[\s\S]*?(?=@media|<\/style>)/)?.[0] || ''
 
-  assert.ok(source.indexOf('class="exhibition-field"') < source.indexOf('class="archive-rental-cta"'))
-  assert.match(mobile, /\.archive-rental-cta\s*{[\s\S]*background:\s*var\(--ddf-signal\)/)
-  assert.match(mobile, /\.exhibition-field\s*{[^}]*position:\s*fixed/)
-  assert.match(mobile, /\.archive-rental-cta\s*{[^}]*position:\s*fixed/)
+  assert.ok(source.indexOf('id="field"') < source.indexOf('id="space-rental"'))
+  assert.doesNotMatch(mobile, /position:\s*fixed/)
 })
 
 function readProjectFile(relativePath) {
