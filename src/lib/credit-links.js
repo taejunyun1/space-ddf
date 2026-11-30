@@ -115,6 +115,13 @@ export function groupContentCredits(records = []) {
 
   for (const record of records || []) {
     const parsed = parseCreditRecord(record)
+    // Keep source credits intact; suppress this curating attribution in public views.
+    if (parsed.label === 'Curating' && parsed.value.normalize('NFC').includes('최하얀')) {
+      parsed.value = parsed.value.normalize('NFC').replace(/최하얀/g, '').replace(/^[\s,·、]+|[\s,·、]+$/g, '').replace(/([,·、])\s*[,·、]/g, '$1').trim()
+      parsed.href = ''
+      parsed.linkLabel = ''
+      if (!parsed.value) continue
+    }
     if (!parsed.label || (!parsed.value && !parsed.href)) continue
 
     if (standardByLabel.has(parsed.label)) {

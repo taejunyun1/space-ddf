@@ -131,6 +131,7 @@
           </label>
 
           <RentalTurnstile
+            ref="turnstileWidget"
             class="rental-form-wide"
             :site-key="turnstileSiteKey"
             @verified="form.turnstileToken = $event"
@@ -173,6 +174,7 @@ import { trackRentalEvent } from '@/services/rental-analytics'
 const calendarStore = useCalendarStore()
 const rentalFaqs = RENTAL_FAQS
 const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
+const turnstileWidget = ref(null)
 const bookableWindows = computed(() => calendarStore.bookableWindows)
 const selectedWindow = ref(null)
 const notice = ref('')
@@ -264,7 +266,6 @@ function formatKoreanDate(dateKey) {
 
 function handleTurnstileError() {
   form.turnstileToken = ''
-  notice.value = '보안 인증을 완료한 뒤 신청해주세요.'
 }
 
 async function submitRentalApplication() {
@@ -324,7 +325,9 @@ async function submitRentalApplication() {
     trackRentalEvent('rental_submit_error', { error_code: error.code || 'unknown' })
     notice.value = error.message || '신청을 저장하지 못했습니다. 잠시 후 다시 시도해주세요.'
   } finally {
+    form.turnstileToken = ''
     isSubmitting.value = false
+    await turnstileWidget.value?.reset()
   }
 }
 </script>

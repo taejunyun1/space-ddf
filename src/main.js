@@ -4,12 +4,15 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
 import './assets/styles/global.css'
+import './assets/styles/image-skeleton.css'
+import { imageSkeleton } from './directives/image-skeleton.mjs'
 import { installGoogleAnalytics } from './services/analytics'
 import { useContentStore } from './stores/content'
 
 const app = createApp(App)
 const pinia = createPinia()
 
+app.directive('image-skeleton', imageSkeleton)
 app.use(pinia)
 app.use(router)
 

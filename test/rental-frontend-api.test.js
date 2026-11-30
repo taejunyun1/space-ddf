@@ -161,7 +161,7 @@ test('admin rental detail labels email notification state', () => {
   assert.match(source, /notificationStatus/)
   assert.match(source, /notificationMeta/)
   assert.match(source, /메일 발송 대기/)
-  assert.match(source, /메일 발송됨/)
+  assert.match(source, /메일 전송 접수됨/)
   assert.match(source, /메일 발송 실패/)
   assert.match(source, /대관 신청은 정상 저장되었습니다/)
   assert.match(source, /notification-failed/)

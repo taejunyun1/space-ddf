@@ -1,3 +1,8 @@
+export async function fetchRentalVerificationConfig() {
+  const payload = await requestJson('/api/rentals/verification-config', { cache: 'no-store' })
+  return payload.data
+}
+
 export async function fetchRentalAvailability() {
   const payload = await requestJson('/api/rentals/availability')
 

@@ -98,8 +98,11 @@ async function sendNotificationEmail(email, message) {
     if (!response.ok) {
       throw new Error('Email service Worker rejected the notification')
     }
-    const payload = await response.json().catch(() => ({}))
-    return payload.messageId || null
+    const payload = await response.json()
+    if (payload?.success !== true || typeof payload.messageId !== 'string' || !payload.messageId.trim()) {
+      throw new Error('Email service Worker did not confirm notification acceptance')
+    }
+    return payload.messageId
   }
 
   const result = await email.send(message)

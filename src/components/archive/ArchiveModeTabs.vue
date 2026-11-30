@@ -1,5 +1,5 @@
 <template>
-  <nav class="archive-mode-tabs" aria-label="전시 아카이브 기능">
+  <nav class="archive-mode-tabs" aria-label="패스파인더 기능">
     <RouterLink
       v-for="tab in tabs"
       :key="tab.path"

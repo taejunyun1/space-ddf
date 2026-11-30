@@ -7,11 +7,18 @@ import {
   parseBiennaleMainEdition,
   parseBiennalePavilions,
   parseBiennaleVenueEdition,
-  runBiennaleEditionIfDue,
+  runBiennaleEditionIfDue as runBiennaleEditionWithClock,
   shouldRunBiennaleCrawl,
   webMercatorToWgs84,
 } from '../src/biennale-pavilion-crawler.js'
 import { statusFromDates } from '../src/artmap-crawler.js'
+
+// Historical crawl fixtures need one simulated clock for both claiming and finalizing.
+// Lease-expiry tests still pass an explicit later finalizationNow.
+const runBiennaleEditionIfDue = (env, options = {}) => runBiennaleEditionWithClock(env, {
+  ...options,
+  finalizationNow: options.finalizationNow || options.now,
+})
 
 const pavilionFixture = fs.readFileSync(new URL('./fixtures/biennale-pavilion-venues.html', import.meta.url), 'utf8')
 const currentKoreanMainFixture = fs.readFileSync(new URL('./fixtures/biennale-main-current-ko.html', import.meta.url), 'utf8')

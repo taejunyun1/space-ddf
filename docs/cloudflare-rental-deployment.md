@@ -13,6 +13,7 @@ Cloudflare Pages settings:
 The public APIs are deployed under:
 
 - `GET /api/rentals/availability`
+- `GET /api/rentals/verification-config` (public widget key only; no cache)
 - `POST /api/rentals/requests`
 - `GET /api/calendar/google`
 
@@ -71,9 +72,18 @@ npx wrangler pages secret put TURNSTILE_SECRET_KEY --project-name space-ddf-home
 
 `MANAGE_AUTH_PASSWORD` is the password typed on the `/admin` login screen. `MANAGE_AUTH_SECRET` signs the manager session cookie and should be a long random string. Do not commit either value.
 
-Set the matching public `VITE_TURNSTILE_SITE_KEY` in the Pages build environment and
-`TURNSTILE_EXPECTED_HOSTNAME=spaceddf.xyz`. The Turnstile secret is server-only; do not put it in
+Set the matching public `TURNSTILE_SITE_KEY` in the Pages runtime variables (or `vars` in
+`wrangler.jsonc` when deploying with that file). The booking widget loads this key from
+`/api/rentals/verification-config`, so a local build without a Vite key still works.
+Existing runtime `VITE_TURNSTILE_SITE_KEY` bindings are also supported. You may optionally
+set `VITE_TURNSTILE_SITE_KEY` in the build environment to skip the configuration request.
+Set `TURNSTILE_EXPECTED_HOSTNAME=spaceddf.xyz`. The Turnstile secret is server-only; do not put it in
 `.env.production` or any client bundle. Local tests may use Cloudflare's documented test widget keys.
+
+Both the public key and its matching `TURNSTILE_SECRET_KEY` must be configured. A missing
+binding keeps verification unavailable rather than bypassing it. After deployment, check
+that the config endpoint returns only `data.turnstileSiteKey` and the rental page renders
+the widget. Test failure/expiry retry and a fresh verification after each submission.
 
 ## Rental Notification Email
 
@@ -96,7 +106,12 @@ Set the matching public `VITE_TURNSTILE_SITE_KEY` in the Pages build environment
 6. Pages 프로젝트의 `RENTAL_NOTIFICATION_EMAIL` Service Binding이 `space-ddf-rental-email`을 가리키는지 확인합니다.
 7. 공개 대관 페이지에서 테스트 신청을 한 건 접수합니다.
 8. `space.ddf@gmail.com` 수신 여부와 답장 주소를 확인합니다.
-9. `/admin`의 렌탈 관리 화면에서 `메일 발송됨` 상태를 확인한 뒤 테스트 신청을 삭제합니다.
+9. `/admin`의 렌탈 관리 화면에서 `메일 전송 접수됨` 상태를 확인한 뒤 테스트 신청을 삭제합니다.
+
+`sent`는 메일 서비스의 전송 요청 접수 상태이며 Gmail 받은편지함 도착 확인을 의미하지 않습니다.
+Worker의 성공 응답과 메시지 ID가 모두 있어야 접수 성공으로 기록합니다. 빈 응답이나
+실패 응답은 성공 HTTP 상태여도 실패로 기록하고 기존 자동 재시도 흐름에 남깁니다.
+직접 발송 API의 수신 확인은 Pages → 전용 메일 Worker 경로의 수신 확인과 별도로 실시합니다.
 
 메일 발송이 실패해도 신청은 D1에 정상 저장됩니다. 관리자 상세 화면에는 `메일 발송 실패`로 표시되며, 공급자 오류 원문이나 신청자의 개인정보는 오류 필드에 저장하지 않습니다.
 

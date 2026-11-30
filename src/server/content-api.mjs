@@ -1,4 +1,6 @@
+import { isPublicContent } from '../lib/content-visibility.mjs'
 import { normalizeCreditLabel, normalizeCreditUrl } from '../lib/credit-links.js'
+import { splitContentParagraphs } from '../lib/content-text.js'
 
 const CONTENT_TYPES = new Set(['show', 'project'])
 const CONTENT_STATUSES = new Set(['draft', 'published', 'unpublished'])
@@ -102,17 +104,18 @@ export async function handleManageContentRequest(context) {
 
   const [id, action, assetId] = segments
   if (action === 'assets' && request.method === 'POST') return uploadAsset(env, id, request)
+  if (action === 'assets' && assetId && request.method === 'GET') return serveManagerAsset(env, id, assetId)
   if (action === 'assets' && assetId && request.method === 'PATCH') {
     return updateAsset(db, id, assetId, await readJson(request))
   }
   if (action === 'assets' && assetId && request.method === 'DELETE') return deleteAsset(env, id, assetId)
-  if (action === 'publish' && request.method === 'POST') return publishContent(db, id)
-  if (action === 'unpublish' && request.method === 'POST') return unpublishContent(db, id)
+  if (action === 'publish' && request.method === 'POST') return publishContent(env, id)
+  if (action === 'unpublish' && request.method === 'POST') return unpublishContent(env, id)
   if (action === 'restore' && request.method === 'POST') return restoreContent(db, id)
   if (action === 'duplicate' && request.method === 'POST') return duplicateContent(db, id)
   if (!action && request.method === 'GET') return getManagerContent(db, id)
   if (!action && request.method === 'PATCH') return updateContent(db, id, await readJson(request))
-  if (!action && request.method === 'DELETE') return trashContent(db, id)
+  if (!action && request.method === 'DELETE') return trashContent(env, id)
 
   return jsonError(404, 'content_route_not_found', '콘텐츠 요청을 찾을 수 없습니다.')
 }
@@ -136,7 +139,7 @@ export async function handlePublicContentRequest(context) {
       db.prepare(`SELECT slug FROM content_publications WHERE (? = '' OR type = ?)`).bind(type, type).all(),
     ])
     return json({
-      data: result.results.map(row => JSON.parse(row.payload_json)),
+      data: result.results.map(row => JSON.parse(row.payload_json)).filter(isPublicContent),
       managedSlugs: managed.results.map(row => row.slug),
     })
   }
@@ -148,7 +151,7 @@ export async function handlePublicContentRequest(context) {
       WHERE c.is_featured = 1 AND c.deleted_at IS NULL
       ORDER BY p.published_at DESC LIMIT 1
     `).first()
-    return json({ data: row ? JSON.parse(row.payload_json) : null })
+    return json({ data: row && isPublicContent(JSON.parse(row.payload_json)) ? JSON.parse(row.payload_json) : null })
   }
   if (segments[0] === 'assets' && segments[1]) return serveAsset(env, segments[1])
   if (segments[0] === 'redirect' && segments.length === 3) {
@@ -165,7 +168,7 @@ export async function handlePublicContentRequest(context) {
     const row = await db.prepare(`
       SELECT payload_json FROM content_publications WHERE type = ? AND slug = ?
     `).bind(segments[0], segments[1]).first()
-    return row
+    return row && isPublicContent(JSON.parse(row.payload_json))
       ? json({ data: JSON.parse(row.payload_json) })
       : jsonError(404, 'content_not_found', '콘텐츠를 찾을 수 없습니다.')
   }
@@ -247,7 +250,8 @@ async function updateContent(db, id, input) {
   return json({ data: await loadManagerContent(db, id) })
 }
 
-async function publishContent(db, id) {
+async function publishContent(env, id) {
+  const db = requireBinding(env, 'DB')
   const content = await loadManagerContent(db, id)
   if (!content) return jsonError(404, 'content_not_found', '콘텐츠를 찾을 수 없습니다.')
   const validation = validateContentForPublish(content)
@@ -282,19 +286,23 @@ async function publishContent(db, id) {
       .bind(now, now, id),
   )
   await db.batch(statements)
+  await cleanupUnreferencedDeletedAssets(env, id)
   return json({ data: { ...content, ...publishedContent, status: 'published', publishedAt: now } })
 }
 
-async function unpublishContent(db, id) {
+async function unpublishContent(env, id) {
+  const db = requireBinding(env, 'DB')
   await db.batch([
     db.prepare(`DELETE FROM content_publications WHERE content_id=?`).bind(id),
     db.prepare(`UPDATE contents SET status='unpublished', updated_at=? WHERE id=?`)
       .bind(new Date().toISOString(), id),
   ])
+  await cleanupUnreferencedDeletedAssets(env, id)
   return json({ data: await loadManagerContent(db, id) })
 }
 
-async function trashContent(db, id) {
+async function trashContent(env, id) {
+  const db = requireBinding(env, 'DB')
   const now = new Date()
   const purge = new Date(now.getTime() + 30 * 86400000).toISOString()
   await db.batch([
@@ -302,6 +310,7 @@ async function trashContent(db, id) {
     db.prepare(`UPDATE contents SET deleted_at=?, purge_after=?, updated_at=? WHERE id=?`)
       .bind(now.toISOString(), purge, now.toISOString(), id),
   ])
+  await cleanupUnreferencedDeletedAssets(env, id)
   return json({ data: await loadManagerContent(db, id) })
 }
 
@@ -348,7 +357,7 @@ async function loadManagerContent(db, id) {
     credits: credits.results.map(item => ({
       label: item.label, value: item.value, url: item.url, sortOrder: item.sort_order,
     })),
-    assets: assets.results.map(mapAssetRow),
+    assets: assets.results.map(mapManagerAssetRow),
   }
 }
 
@@ -404,11 +413,12 @@ async function uploadAsset(env, contentId, request) {
     await bucket.delete(key).catch(() => {})
     return jsonError(503, 'asset_upload_failed', '이미지 업로드에 실패했습니다. 다시 시도해주세요.')
   }
-  if (previous) {
+  if (previous && !await isAssetReferencedByPublication(db, contentId, previous.id)) {
     const oldKeys = [previous.r2_key_original, previous.r2_key_web, previous.r2_key_thumbnail].filter(Boolean)
     if (oldKeys.length) await bucket.delete(oldKeys).catch(() => {})
   }
-  return json({ data: mapAssetRow(await db.prepare(`SELECT * FROM content_assets WHERE id=?`).bind(id).first()) }, 201)
+  const asset = mapManagerAssetRow(await db.prepare(`SELECT * FROM content_assets WHERE id=?`).bind(id).first())
+  return json({ data: { asset, replacedAssetId: previous?.id || null } }, 201)
 }
 
 async function updateAsset(db, contentId, assetId, input) {
@@ -417,7 +427,7 @@ async function updateAsset(db, contentId, assetId, input) {
     WHERE id=? AND content_id=?
   `).bind(String(input.altText || ''), String(input.caption || ''), Number(input.sortOrder || 0), assetId, contentId).run()
   if (!result.meta?.changes) return jsonError(404, 'asset_not_found', '이미지를 찾을 수 없습니다.')
-  return json({ data: mapAssetRow(await db.prepare(`SELECT * FROM content_assets WHERE id=? AND content_id=?`).bind(assetId, contentId).first()) })
+  return json({ data: mapManagerAssetRow(await db.prepare(`SELECT * FROM content_assets WHERE id=? AND content_id=?`).bind(assetId, contentId).first()) })
 }
 
 async function deleteAsset(env, contentId, assetId) {
@@ -425,9 +435,24 @@ async function deleteAsset(env, contentId, assetId) {
   const bucket = requireBinding(env, 'CONTENT_ASSETS')
   const asset = await db.prepare(`SELECT * FROM content_assets WHERE id=? AND content_id=?`).bind(assetId, contentId).first()
   if (!asset) return jsonError(404, 'asset_not_found', '이미지를 찾을 수 없습니다.')
-  await bucket.delete([asset.r2_key_original, asset.r2_key_web, asset.r2_key_thumbnail].filter(Boolean))
-  await db.prepare(`DELETE FROM content_assets WHERE id=?`).bind(assetId).run()
+  const referenced = await isAssetReferencedByPublication(db, contentId, assetId)
+  if (!referenced) {
+    await bucket.delete([asset.r2_key_original, asset.r2_key_web, asset.r2_key_thumbnail].filter(Boolean))
+  }
+  await db.prepare(`UPDATE content_assets SET deleted_at=? WHERE id=? AND content_id=?`)
+    .bind(new Date().toISOString(), assetId, contentId).run()
   return json({ data: { id: assetId, deleted: true } })
+}
+
+async function serveManagerAsset(env, contentId, assetId) {
+  const db = requireBinding(env, 'DB')
+  const bucket = requireBinding(env, 'CONTENT_ASSETS')
+  const asset = await db.prepare(`
+    SELECT * FROM content_assets
+    WHERE id=? AND content_id=? AND deleted_at IS NULL
+  `).bind(assetId, contentId).first()
+  if (!asset) return new Response('Not Found', { status: 404 })
+  return assetObjectResponse(bucket, asset, 'private, no-store')
 }
 
 async function serveAsset(env, assetId) {
@@ -436,18 +461,53 @@ async function serveAsset(env, assetId) {
   const asset = await db.prepare(`
     SELECT a.* FROM content_assets a
     JOIN content_publications p ON p.content_id = a.content_id
-    WHERE a.id=? AND a.deleted_at IS NULL
+    WHERE a.id=?
   `).bind(assetId).first()
-  if (!asset) return new Response('Not Found', { status: 404 })
+  if (!asset || !await isAssetReferencedByPublication(db, asset.content_id, assetId)) {
+    return new Response('Not Found', { status: 404 })
+  }
+  return assetObjectResponse(bucket, asset, 'public, max-age=31536000, immutable')
+}
+
+async function assetObjectResponse(bucket, asset, cacheControl) {
   const object = await bucket.get(asset.r2_key_web || asset.r2_key_original)
   if (!object) return new Response('Not Found', { status: 404 })
   return new Response(object.body, {
     headers: {
       'content-type': asset.mime_type,
-      'cache-control': 'public, max-age=31536000, immutable',
+      'cache-control': cacheControl,
       etag: object.httpEtag || '',
     },
   })
+}
+
+async function isAssetReferencedByPublication(db, contentId, assetId) {
+  const publication = await db.prepare(`
+    SELECT payload_json FROM content_publications WHERE content_id=?
+  `).bind(contentId).first()
+  if (!publication?.payload_json) return false
+  try {
+    const payload = JSON.parse(publication.payload_json)
+    const expectedPath = publicAssetUrl(assetId)
+    const galleryUrls = (payload.gallery || []).flatMap(item => [item?.src, item?.original])
+    return [payload.hero, payload.preview, ...galleryUrls].some(value => value === expectedPath)
+  } catch {
+    return false
+  }
+}
+
+async function cleanupUnreferencedDeletedAssets(env, contentId) {
+  const bucket = env?.CONTENT_ASSETS
+  if (!bucket) return
+  const db = requireBinding(env, 'DB')
+  const result = await db.prepare(`
+    SELECT * FROM content_assets WHERE content_id=? AND deleted_at IS NOT NULL
+  `).bind(contentId).all()
+  for (const asset of result.results) {
+    if (await isAssetReferencedByPublication(db, contentId, asset.id)) continue
+    const keys = [asset.r2_key_original, asset.r2_key_web, asset.r2_key_thumbnail].filter(Boolean)
+    if (keys.length) await bucket.delete(keys).catch(() => {})
+  }
 }
 
 function mapContentRow(row) {
@@ -489,6 +549,12 @@ function mapAssetRow(row) {
   }
 }
 
+function mapManagerAssetRow(row) {
+  const asset = mapAssetRow(row)
+  const url = `/api/manage/contents/${encodeURIComponent(row.content_id)}/assets/${encodeURIComponent(row.id)}`
+  return { ...asset, url, originalUrl: url }
+}
+
 function publicPayload(content) {
   const poster = content.assets.find(asset => asset.role === 'poster')
   const preview = content.assets.find(asset => asset.role === 'preview') || poster
@@ -504,11 +570,11 @@ function publicPayload(content) {
     body: publicBody(content.body),
     description: content.description,
     credits: publicCredits(content.credits),
-    hero: poster?.originalUrl || poster?.url || '',
-    preview: preview?.url || '',
+    hero: poster ? publicAssetUrl(poster.id) : '',
+    preview: preview ? publicAssetUrl(preview.id) : '',
     gallery: content.assets.filter(asset => asset.role === 'gallery').map(asset => ({
-      src: asset.url,
-      original: asset.originalUrl,
+      src: publicAssetUrl(asset.id),
+      original: publicAssetUrl(asset.id),
       alt: asset.altText,
       caption: asset.caption,
     })),
@@ -518,8 +584,12 @@ function publicPayload(content) {
   }
 }
 
+function publicAssetUrl(assetId) {
+  return `/api/contents/assets/${encodeURIComponent(assetId)}`
+}
+
 function publicBody(body) {
-  return String(body || '').split(/\n+/).map(value => value.trim()).filter(Boolean)
+  return splitContentParagraphs(body)
 }
 
 function publicCredits(credits = []) {

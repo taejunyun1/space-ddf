@@ -1,3 +1,4 @@
+import { isPublicContent } from '../../lib/content-visibility.mjs'
 // src/stores/lib/content-actions.js
 import { fetchFeaturedContent, fetchPublishedContents } from '@/services/contents'
 import { mergeBySlug } from './content-merge'
@@ -17,9 +18,9 @@ export const contentActions = {
       if (projectsResult.status === 'rejected') throw projectsResult.reason
       const shows = showsResult.value
       const projects = projectsResult.value
-      this.shows = mergeBySlug(this.shows, shows.data, shows.managedSlugs, 'show')
-      this.projects = mergeBySlug(this.projects, projects.data, projects.managedSlugs, 'project')
-      this.featuredContent = featuredResult.status === 'fulfilled' && featuredResult.value
+      this.shows = mergeBySlug(this.shows, shows.data, shows.managedSlugs, 'show').filter(isPublicContent)
+      this.projects = mergeBySlug(this.projects, projects.data, projects.managedSlugs, 'project').filter(isPublicContent)
+      this.featuredContent = featuredResult.status === 'fulfilled' && isPublicContent(featuredResult.value)
         ? { ...featuredResult.value, _kind: featuredResult.value.type }
         : null
       this.contentSource = 'api'

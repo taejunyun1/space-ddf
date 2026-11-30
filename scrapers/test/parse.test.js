@@ -109,6 +109,13 @@ describe('parsePalbokList', () => {
 })
 
 describe('extractGmap', () => {
+  it('ignores popup controls before exhibition titles and never publishes popup-only blocks', () => {
+    assert.deepEqual(extractGmap([
+      '팝업레이어 알림', '사이트 공지', '오늘 하루 이 창을 열지 않음', '닫기',
+      'EXHIBITION', '완전한 것들의 틈', '2026 미디어아트 특별전', '2026-05-07~2026-07-15',
+    ].join('\n')).map(item => item.title), ['완전한 것들의 틈'])
+    assert.deepEqual(extractGmap('팝업레이어 알림\n닫기\n2026-09-05~2026-11-15'), [])
+  })
   it('takes the title line above a YYYY-MM-DD~YYYY-MM-DD range, skipping nav', () => {
     const text = [
       'EXHIBITION',

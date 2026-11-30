@@ -1,40 +1,27 @@
 <template>
-  <article class="detail-wrap">
+  <NotFound v-if="!item" />
+  <article v-else class="detail-wrap">
     <div class="main">
       <header class="detail-head">
-        <h1 class="detail-title chip">{{ item?.title }}</h1>
+        <RouterLink :to="`/home#${type === 'project' ? 'project' : 'show'}`">← {{ typeLabel }} archive</RouterLink>
+        <span>{{ recordNumber }} / {{ typeLabel }}</span>
       </header>
 
       <section class="content-grid">
         <div class="poster-row">
-          <figure
-            v-if="item?.hero"
-            class="poster"
-            role="button"
-            tabindex="0"
-            aria-label="대표 이미지 크게 보기"
-            @click="openLightbox(0)"
-            @keyup.enter="openLightbox(0)"
-          >
-            <img
-              :src="item.preview || item.hero"
-              :alt="`${item.title} 대표 이미지`"
-              loading="eager"
-              decoding="async"
-              fetchpriority="high"
-            />
-          </figure>
+          <DetailCarousel :key="`${type}-${slug}`" :images="carouselImages" @open="openLightbox" />
 
           <div
-            v-if="item?.credits?.length || item?.dateRange || item?.location"
             class="credit-block"
           >
+            <p class="record-label">Space DDF · {{ typeLabel }}</p>
+            <h1 class="detail-title">{{ item?.title }}</h1>
             <p
               v-if="item?.dateRange"
-              class="detail-date chip date-chip"
+              class="detail-date date-chip"
               style="margin-top:0"
             >
-              {{ item?.dateRange }}
+              <span class="credit-label">Date</span><span>{{ item?.dateRange }}</span>
             </p>
 
             <p
@@ -68,7 +55,7 @@
             </p>
 
             <p v-if="item?.location" class="location-line">
-              <strong>Location</strong> · {{ item.location }}
+              <span class="credit-label">Location</span><span>스페이스 DDF</span>
             </p>
           </div>
         </div>
@@ -98,32 +85,6 @@
         </div>
       </section>
 
-      <section v-if="item?.gallery?.length" class="gallery">
-        <figure
-          v-for="(g, i) in item.gallery"
-          :key="i"
-          class="gal-item"
-          role="button"
-          tabindex="0"
-          :aria-label="`${item.title} 갤러리 이미지 ${i + 1} 크게 보기`"
-          @click="openLightbox(item?.hero ? i + 1 : i)"
-          @keyup.enter="openLightbox(item?.hero ? i + 1 : i)"
-        >
-          <img
-            :src="typeof g === 'string' ? g : g.src"
-            :srcset="typeof g === 'object' ? g.srcset : undefined"
-            :sizes="typeof g === 'object' ? g.sizes : undefined"
-            :alt="(typeof g === 'object' && g.alt) || `${item.title} 전시 이미지 ${i + 1}`"
-            loading="lazy"
-            decoding="async"
-            fetchpriority="low"
-          />
-          <figcaption v-if="typeof g === 'object' && g.caption">
-            {{ g.caption }}
-          </figcaption>
-        </figure>
-      </section>
-
       <section class="detail-rental-link" aria-label="Space DDF 대관 안내">
         <p>Space DDF는 예술전시와 예술 워크숍 프로젝트의 공간 대관 신청을 받습니다.</p>
         <RouterLink to="/rental">광주 전시공간 대관 안내 →</RouterLink>
@@ -141,7 +102,7 @@
         >
           <div class="code-block panel-wrap">
             <div>
-              <h3 class="panel-title">{{ typeLabel }}</h3>
+              <h2 class="panel-title">{{ typeLabel }}</h2>
             </div>
 
             <div>
@@ -154,18 +115,21 @@
             class="item-list side-list"
             @scroll.passive="updateSideListState"
           >
-            <li v-for="it in sideList" :key="it.slug">
+            <li v-for="(it, index) in sideList" :key="it.slug">
               <RouterLink
                 :to="makeTo(it)"
                 class="side-item row row-link"
                 :class="{ active: it.slug === slug }"
                 :aria-label="`${it.title} 상세로 이동`"
+                :aria-current="it.slug === slug ? 'page' : undefined"
               >
+                <span class="side-index">{{ String(index + 1).padStart(3, '0') }}</span>
                 <div class="title side-title">{{ it.title }}</div>
                 <div class="date side-date">{{ it.dateRange }}</div>
                 <div class="meta side-meta">
                   {{ formatSideCredits(it) }}
                 </div>
+                <span class="side-arrow" aria-hidden="true">↗</span>
               </RouterLink>
             </li>
           </ul>
@@ -186,12 +150,10 @@
   </article>
 
   <vue-easy-lightbox
+    v-if="item"
     :visible="lightboxVisible"
     :index="lightboxIndex"
-    :imgs="[
-      ...(item?.hero ? [item.hero] : []),
-      ...((item?.gallery || []).map(g => (typeof g === 'string' ? g : (g.original || g.src))))
-    ]"
+    :imgs="carouselImages.map(image => image.original)"
     :maskClosable="true"
     :escDisabled="false"
     :downloadButton="false"
@@ -203,18 +165,20 @@
 import {
   ref,
   computed,
-  watchEffect,
   watch,
   nextTick,
   onMounted,
   onBeforeUnmount,
 } from 'vue'
-import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { useRoute, RouterLink } from 'vue-router'
 import { useContentStore } from '@/stores/content'
 import VueEasyLightbox from 'vue-easy-lightbox'
+import DetailCarousel from '@/components/DetailCarousel.vue'
+import { detailImages } from '@/lib/detail-images.mjs'
 import InstagramIcon from '@/components/icons/InstagramIcon.vue'
 import { formatCreditSummary, groupContentCredits } from '@/lib/credit-links.js'
 import { splitContentParagraphs } from '@/lib/content-text.js'
+import NotFound from '@/views/NotFound.vue'
 
 const props = defineProps({
   type: { type: String, required: false },
@@ -222,7 +186,6 @@ const props = defineProps({
 })
 
 const route = useRoute()
-const router = useRouter()
 const store = useContentStore()
 
 const type = computed(() => {
@@ -254,6 +217,8 @@ const typeLabel = computed(() =>
   type.value === 'project' ? 'Project' : 'Show'
 )
 
+const recordNumber = computed(() => String(Math.max(0, sideList.value.findIndex(entry => entry.slug === slug.value)) + 1).padStart(3, '0'))
+
 const makeTo = (it) =>
   type.value === 'project'
     ? `/projects/${it.slug}`
@@ -269,19 +234,6 @@ function formatSideCredits(it) {
   return it.meta || it.summary || ''
 }
 
-watchEffect(() => {
-  if (!slug.value) return
-
-  if (!item.value) {
-    const target =
-      router.hasRoute && router.hasRoute('not-found')
-        ? { name: 'not-found' }
-        : { path: '/' }
-
-    router.replace(target)
-  }
-})
-
 const bodyParas = computed(() => splitContentParagraphs(item.value?.body))
 const descriptionParas = computed(() => splitContentParagraphs(item.value?.description ?? item.value?.desc))
 
@@ -291,6 +243,7 @@ const creditGroups = computed(() => {
     .filter(group => group.entries.length > 0)
 })
 
+const carouselImages = computed(() => detailImages(item.value))
 const lightboxVisible = ref(false)
 const lightboxIndex = ref(0)
 
@@ -327,12 +280,12 @@ function scrollSideList() {
   if (sideAtBottom.value) {
     target.scrollTo({
       top: 0,
-      behavior: 'smooth',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     })
   } else {
     target.scrollBy({
       top: Math.max(target.clientHeight * 0.8, 180),
-      behavior: 'smooth',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     })
   }
 }
@@ -363,525 +316,65 @@ onBeforeUnmount(() => {
 
 
 <style scoped>
-
-/* ===== 레이아웃: 본문 위 / 리스트 아래 ===== */
-.detail-wrap {
-  --gap: 20px;
-  --line: #1C1C1C;
-  --muted: #666;
-  --side-row-h: 78px;
-
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    "main"
-    "side";
-  row-gap: 40px;
-
-  width: 100%;
-  margin: 0;
-  padding: 60px 20px 60px;
-
-  box-sizing: border-box;
-  overflow-x: clip;
+.detail-wrap { color: var(--ddf-ink); padding: var(--ddf-page-top) var(--ddf-page-x) 48px; width: 100%; box-sizing: border-box; overflow-x: clip; }
+.main,.side,.content-grid,.poster-row,.credit-block,.text-row { min-width: 0; }
+.detail-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-bottom: 16px; font: 11px/1.5 var(--ddf-font-mono); text-transform: uppercase; }
+.detail-head a { color: inherit; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.detail-head span,.record-label { color: var(--ddf-muted); }
+.poster-row:has(.credit-block:only-child) { grid-template-columns: 1fr; }
+.poster-row { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); border: 1px solid var(--ddf-line); align-items: stretch; }
+.credit-block { padding: clamp(20px, 3vw, 48px); }
+.record-label { margin: 0 0 32px; font: 11px/1.5 var(--ddf-font-mono); text-transform: uppercase; }
+.detail-title { margin: 0 0 48px; padding: 0; font-size: clamp(32px, 4.2vw, 64px); font-weight: 700; line-height: 1.08; letter-spacing: -.055em; word-break: keep-all; overflow-wrap: anywhere; max-width: 22ch; }
+.detail-date,.credit-line,.location-line { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; border-top: 1px solid var(--ddf-line); margin: 0; padding: 12px 0; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.credit-label { color: var(--ddf-muted); font: 11px/1.8 var(--ddf-font-mono); }
+.credit-values { min-width: 0; }
+.credit-block a { color: inherit; text-underline-offset: 3px; }
+.instagram-link { display: inline-flex; align-items: center; vertical-align: middle; margin-left: 5px; min-width: 24px; min-height: 24px; }
+.instagram-link :deep(svg) { width: 16px; height: 16px; }
+.text-row { margin: 64px 0; }
+.body-block,.desc-block { display: grid; grid-template-columns: minmax(120px, .3fr) minmax(0, 1fr); column-gap: 40px; padding: 28px 0; border-top: 1px solid var(--ddf-line); }
+.detail-copy-label { grid-column: 1; grid-row: 1 / span 100; margin: 0; color: var(--ddf-muted); font: 11px/1.8 var(--ddf-font-mono); }
+.body-text,.desc-text { grid-column: 2; margin: 0 0 24px; max-width: 760px; font-size: 15px; line-height: 1.95; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
+.body-text:last-child,.desc-text:last-child { margin-bottom: 0; }
+.panel-wrap { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; border-top: 1px solid var(--ddf-line); padding: 16px 0; }
+.panel-title { margin: 0; font-size: 20px; font-weight: 700; }
+.back-link { font: 11px/1.5 var(--ddf-font-mono); color: var(--ddf-muted); }
+.detail-rental-link { margin: 64px 0; padding: 20px; background: var(--ddf-ink); color: white; display: flex; align-items: center; justify-content: space-between; gap: 24px; font-size: 12px; line-height: 1.6; }
+.detail-rental-link p { margin: 0; }
+.detail-rental-link a { color: inherit; flex-shrink: 0; padding: 10px 0; text-underline-offset: 4px; }
+.panel.list-section { position: relative; padding-bottom: 48px; }
+.item-list { list-style: none; margin: 0; padding: 0; max-height: 480px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; }
+.side-item { display: grid; grid-template-columns: 48px minmax(0,1fr) minmax(160px,.4fr) 24px; column-gap: 16px; row-gap: 6px; padding: 20px 12px; border-top: 1px solid var(--ddf-line); color: inherit; text-decoration: none; }
+.side-item:hover,.side-item.active { background: var(--ddf-paper-soft, #f5f4f1); }
+.side-item.active { box-shadow: inset 3px 0 var(--ddf-ink); }
+.side-index { grid-column: 1; grid-row: 1 / 3; font: 11px/1.6 var(--ddf-font-mono); color: var(--ddf-muted); }
+.side-title { grid-column: 2; font-weight: 650; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.side-meta { grid-column: 2; grid-row: 2; font: 11px/1.6 var(--ddf-font-mono); color: var(--ddf-muted); }
+.side-date { grid-column: 3; grid-row: 1 / 3; text-align: right; align-self: center; font: 11px/1.6 var(--ddf-font-mono); color: var(--ddf-muted); }
+.side-arrow { grid-column: 4; grid-row: 1 / 3; align-self: center; }
+.scroll-control-btn { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; border: 1px solid var(--ddf-line); background: white; color: inherit; font-size: 20px; cursor: pointer; }
+.detail-wrap :is(a,button,[role="button"]):focus-visible { outline: 2px solid var(--ddf-ink); outline-offset: 3px; }
+@media(max-width:760px) {
+  .detail-wrap { padding: 40px 12px; }
+  .detail-head { font-size: 10px; padding-bottom: 8px; }
+  .poster-row { grid-template-columns: minmax(0,1fr); }
+  .credit-block { padding: 20px 16px; }
+  .record-label { margin-bottom: 20px; }
+  .detail-title { font-size: clamp(30px,8.5vw,46px); margin-bottom: 28px; }
+  .detail-date,.credit-line,.location-line { grid-template-columns: 72px minmax(0,1fr); gap: 12px; font-size: 12px; }
+  .text-row { margin: 40px 0; }
+  .body-block,.desc-block { grid-template-columns: minmax(0,1fr); padding: 20px 0; }
+  .detail-copy-label { grid-row: auto; margin-bottom: 20px; }
+  .body-text,.desc-text { grid-column: 1; font-size: 14px; line-height: 1.9; }
+  .panel-title { font-size: 18px; }
+  .detail-rental-link { flex-direction: column; align-items: flex-start; gap: 8px; margin: 40px 0; padding: 16px; }
+  .side-item { grid-template-columns: 30px minmax(0,1fr) 18px; gap: 6px 8px; padding: 16px 8px; }
+  .side-title { font-size: 14px; }
+  .side-date { grid-column: 2; grid-row: 3; text-align: left; }
+  .side-meta { grid-column: 2; }
+  .side-arrow { grid-column: 3; grid-row: 1 / 4; }
+  .side-index { grid-row: 1 / 4; }
 }
-
-.detail-wrap > * {
-  min-width: 0;
-}
-
-:global(.main-content) {
-  overflow-x: clip;
-}
-
-/* ===== 좌/우 영역 ===== */
-.detail-wrap .main {
-  grid-area: main;
-  min-width: 0;
-}
-
-.detail-rental-link {
-  margin-top: 48px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.detail-rental-link p {
-  margin: 0 0 10px;
-  color: var(--muted);
-}
-
-.detail-rental-link a {
-  color: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.detail-wrap .side {
-  grid-area: side;
-
-  width: 100%;
-  min-width: 0;
-
-  justify-self: stretch;
-  align-self: start;
-}
-
-/* ===== 본문 내부 그리드 ===== */
-.content-grid {
-  display: grid;
-  grid-template-rows: auto auto;
-  gap: 18px;
-  min-width: 0;
-}
-
-/* ===== 1행: 포스터 + 크레딧 ===== */
-.poster-row {
-  display: grid;
-  grid-template-columns: clamp(220px, 32vw, 360px) minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
-  min-width: 0;
-}
-
-.poster {
-  margin: 0;
-  border: 1px solid #e6e6e6;
-  background: #fff;
-  cursor: zoom-in;
-}
-
-.poster img {
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: cover;
-}
-
-.gal-item {
-  content-visibility: auto;
-  contain-intrinsic-size: 720px;
-}
-
-/* ===== 크레딧 ===== */
-.date-chip {
-  color: #666;
-}
-
-.credit-line {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 5px;
-  color: #666;
-  margin: 0 0 12px;
-  line-height: 1.4;
-}
-
-.credit-label {
-  flex: 0 0 auto;
-}
-
-.credit-values {
-  min-width: 0;
-}
-
-.credit-line :deep(a) {
-  color: inherit;
-  text-decoration: underline;
-}
-
-.credit-block .credit-line a {
-  color: inherit;
-  text-decoration: underline;
-}
-
-.credit-block .credit-line .instagram-link {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 4px;
-  vertical-align: -3px;
-  text-decoration: none;
-}
-
-.location-line {
-  color: #4b5563;
-  margin-top: 6px;
-}
-
-/* ===== 2행: 텍스트 ===== */
-.text-row {
-  min-width: 0;
-}
-
-.body-block {
-  display: grid;
-  gap: 12px;
-  margin-top: 2px;
-  padding: 18px 20px 20px;
-  border-left: 4px solid #1c1c1c;
-  background: #f5f5f5;
-}
-
-.body-text {
-  margin: 0;
-  white-space: pre-line;
-  word-break: break-word;
-  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
-  line-height: 1.75;
-}
-
-.desc-block {
-  display: grid;
-  gap: 10px;
-  margin-top: 30px;
-  padding-top: 24px;
-  border-top: 1px solid #1c1c1c;
-}
-
-.desc-text {
-  line-height: 1.6;
-  white-space: pre-line;
-  word-break: break-word;
-  margin-top: 0;
-  font-family: 'AppleMyungjo', 'Noto Serif KR', 'Batang', serif;
-  font-size: 1.02em;
-  line-height: 1.9;
-}
-
-.detail-copy-label {
-  margin: 0 0 2px;
-  color: #555;
-  font-family: 'D2Coding', monospace;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-/* ===== 갤러리 ===== */
-.gallery {
-  margin-top: 25px;
-
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-
-  min-width: 0;
-}
-
-.gal-item {
-  margin: 0;
-  cursor: zoom-in;
-}
-
-.gal-item img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-}
-
-.gal-item figcaption {
-  margin-top: 6px;
-  font-size: 12px;
-  color: #6b7280;
-}
-
-.detail-title {
-  font-size: 22px;
-}
-
-/* ===== 하단 리스트 ===== */
-.sticky-wrap {
-  position: static;
-  display: grid;
-  width: 100%;
-}
-
-.panel.list-section {
-  position: relative;
-
-  width: 100%;
-  min-width: 0;
-
-  display: flex;
-  flex-direction: column;
-}
-
-.panel-wrap {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-
-  margin: 0 0 10px;
-  gap: 8px;
-
-  min-width: 0;
-}
-
-.panel-title {
-  font-size: 18px;
-  font-weight: 700;
-  margin: 0;
-}
-
-.back-link {
-  font-size: 13px;
-  text-decoration: underline;
-}
-
-/* ===== 하단 리스트: 최대 5개 높이 + 내부 스크롤 ===== */
-.item-list.side-list {
-  width: 100%;
-  min-width: 0;
-
-  list-style: none;
-  padding: 0 0 36px;
-  margin: 0;
-
-  border-top: 1px solid var(--line);
-
-  max-height: calc(var(--side-row-h) * 5 + 36px + 1px);
-
-  overflow-y: auto;
-  overflow-x: hidden;
-
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  scroll-behavior: smooth;
-}
-
-/* 스크롤 가능할 때만 하단 흐림 효과 */
-.panel.list-section.can-scroll::before {
-  content: "";
-
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-
-  height: 44px;
-
-  background: linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0),
-    rgba(255, 255, 255, 0.96)
-  );
-
-  pointer-events: none;
-  z-index: 2;
-}
-
-.panel.list-section.can-scroll.is-bottom::before {
-  height: 28px;
-  opacity: 0.65;
-}
-
-/* 스크롤바 */
-.item-list.side-list::-webkit-scrollbar {
-  width: 6px;
-}
-
-.item-list.side-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.item-list.side-list::-webkit-scrollbar-thumb {
-  background: #BDBDBD;
-  border-radius: 999px;
-}
-
-.item-list.side-list::-webkit-scrollbar-thumb:hover {
-  background: #888;
-}
-
-.item-list.side-list {
-  scrollbar-width: thin;
-  scrollbar-color: #BDBDBD transparent;
-}
-
-/* ===== 하단 리스트 항목 ===== */
-.side-item.row {
-  padding: 10px 0;
-
-  border-bottom: 1px solid var(--line);
-
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 10px;
-  row-gap: 4px;
-
-  color: inherit;
-  text-decoration: none;
-
-  min-width: 0;
-}
-
-.side-item.row:hover .title {
-  text-decoration: underline;
-}
-
-.title.side-title {
-  grid-column: 1 / 2;
-
-  font-weight: 600;
-  font-size: 16px;
-  line-height: 1.35;
-
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.date.side-date {
-  grid-column: 2 / 3;
-
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.35;
-
-  justify-self: end;
-  align-self: start;
-
-  white-space: nowrap;
-}
-
-.meta.side-meta {
-  grid-column: 1 / 3;
-
-  min-width: 0;
-
-  color: #444;
-  font-size: 12px;
-  line-height: 1.4;
-
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.side-item.active .title {
-  font-weight: 700;
-  text-decoration: underline;
-}
-
-/* ===== 아래/위 이동 버튼 ===== */
-.scroll-control-btn {
-  position: absolute;
-  left: 50%;
-  bottom: 7px;
-
-  transform: translateX(-50%);
-
-  width: 22px;
-  height: 22px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  padding: 0;
-  margin: 0;
-
-  font-family: 'D2Coding', monospace;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1;
-
-  color: #1C1C1C;
-  background: rgba(255, 255, 255, 0.94);
-
-  border: 1px solid #1C1C1C;
-  border-radius: 999px;
-
-  cursor: pointer;
-  z-index: 4;
-
-  transition:
-    transform 0.18s ease,
-    background-color 0.18s ease,
-    color 0.18s ease;
-}
-
-.scroll-control-btn:hover {
-  color: #fff;
-  background: #1C1C1C;
-  transform: translateX(-50%) translateY(1px);
-}
-
-.scroll-control-btn:active {
-  transform: translateX(-50%) translateY(3px);
-}
-
-.scroll-control-btn:focus-visible {
-  outline: 2px solid #1C1C1C;
-  outline-offset: 3px;
-}
-
-.scroll-control-btn.is-up {
-  color: #fff;
-  background: #1C1C1C;
-}
-
-.scroll-control-btn.is-up:hover {
-  color: #1C1C1C;
-  background: #fff;
-}
-
-/* ===== 미디어 요소 안전장치 ===== */
-.detail-wrap :where(img, video, canvas, svg, iframe) {
-  max-inline-size: 100%;
-  block-size: auto;
-  display: block;
-}
-
-/* ===== 반응형 ===== */
-@media (max-width: 1200px) {
-  .gallery {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .poster-row {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .title.side-title {
-    font-size: 14px;
-  }
-
-  .date.side-date,
-  .meta.side-meta {
-    font-size: 11px;
-  }
-}
-
-/* 더 작은 화면 */
-@media (max-width: 600px) {
-  .gallery {
-    grid-template-columns: 1fr;
-  }
-
-  .detail-wrap {
-    padding: 56px 14px 44px;
-    row-gap: 28px;
-  }
-
-  .panel-wrap {
-    align-items: flex-start;
-  }
-
-  .panel-title {
-    font-size: 16px;
-  }
-
-  .back-link {
-    font-size: 12px;
-  }
-}
-
+@media(prefers-reduced-motion:reduce) { .item-list { scroll-behavior: auto; } }
 </style>

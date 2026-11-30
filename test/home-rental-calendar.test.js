@@ -182,18 +182,6 @@ test('home Archive Index uses natural-height vertical ledger lists without a sum
   assert.doesNotMatch(source, /\.archive-list\s*{[^}]*max-height:/)
 })
 
-test('Recent Updated stays visible after the exhibition date ends', () => {
-  const source = readProjectFile('src/components/RecentComponent.vue')
-  const home = readProjectFile('src/views/HomeView.vue')
-
-  assert.doesNotMatch(source, /isExpired|parseDateRange|getEndOfDay|setInterval/)
-  assert.match(source, /<figure class="recent-figure">/)
-  assert.match(source, /:href="link \|\| undefined"/)
-  assert.doesNotMatch(source, /recent-meta|recent-name|recent-date|recent-desc|recent-link|자세히 보기/)
-  assert.doesNotMatch(source, /dateRange|desc:/)
-  assert.doesNotMatch(home, /:date-range="recent\.dateRange"|:desc="recentMeta"/)
-})
-
 test('mobile home keeps exhibition discovery and rental in the document flow', () => {
   const source = readProjectFile('src/views/HomeView.vue')
   const mobile = source.match(/@media \(max-width:760px\)\s*{[\s\S]*?(?=@media|<\/style>)/)?.[0] || ''

@@ -19,8 +19,9 @@
     "smoke": "node scripts/smoke-test.js",
     "smoke:pages": "node scripts/smoke-test.js",
     "test:crawler": "node --test cloudflare/test/*.test.js",
-    "test": "node --test test/*.test.js cloudflare/test/*.test.js && npm --prefix scrapers test",
-    "lint": "eslint . --ext .vue,.js,.mjs"
+    "test": "npm run build:pages && node --test test/*.test.js test/*.test.mjs test/seo/*.test.js cloudflare/test/*.test.js && npm --prefix scrapers test",
+    "lint": "eslint . --ext .vue,.js,.mjs",
+    "test:seo": "npm run build:pages && node --test test/seo/*.test.js test/rental-seo.test.js"
   },
   "dependencies": {
     "ical.js": "^2.2.1",

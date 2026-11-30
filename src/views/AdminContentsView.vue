@@ -1,20 +1,20 @@
 <template>
   <section class="admin-contents-page">
     <aside class="admin-content-nav">
-      <button class="new-button" type="button" @click="createContent">+ 새 콘텐츠</button>
+      <button class="new-button" type="button" :disabled="assetBusy" @click="createContent">+ 새 콘텐츠</button>
       <div class="filters">
         <button v-for="item in filters" :key="item.value" type="button" :class="{ active: activeFilter === item.value }" @click="activeFilter = item.value; loadContents()">{{ item.label }}</button>
       </div>
       <input v-model="query" aria-label="콘텐츠 검색" placeholder="제목 또는 slug 검색" @input="queueSearch">
-      <button v-for="item in contents" :key="item.id" class="content-row" :class="{ active: draft?.id === item.id }" type="button" @click="selectContent(item)">
+      <button v-for="item in contents" :key="item.id" class="content-row" :class="{ active: draft?.id === item.id }" type="button" :disabled="assetBusy" @click="selectContent(item)">
         <strong>{{ item.title || '제목 없음' }}</strong><small>{{ item.type }} · {{ statusLabel(item.status) }}</small>
       </button>
       <p v-if="!contents.length" class="empty">콘텐츠가 없습니다.</p>
     </aside>
 
-    <ContentEditor v-if="draft" :model-value="draft" v-model:section="activeSection" @update:modelValue="handleDraftUpdate" @upload="uploadAsset" @update-asset="updateAsset" @delete-asset="deleteAsset" />
+    <ContentEditor v-if="draft" :model-value="draft" :asset-busy="assetBusy" :asset-status-label="assetStatusLabel" v-model:section="activeSection" @update:modelValue="handleDraftUpdate" @upload="uploadAsset" @update-asset="updateAsset" @delete-asset="deleteAsset" />
     <section v-else class="empty-editor"><h2>콘텐츠를 선택하거나 새로 만드세요.</h2></section>
-    <ContentPublishPanel v-if="draft" :content="draft" :validation="validation" :save-state-label="saveStateLabel"
+    <ContentPublishPanel v-if="draft" :content="draft" :validation="validation" :save-state-label="saveStateLabel" :asset-busy="assetBusy"
       @save="save" @preview="preview" @publish="publish" @unpublish="unpublish" @trash="trash" @restore="restore" @duplicate="duplicate" @focus-field="focusField" />
     <aside v-else class="empty-panel"></aside>
     <p v-if="notice" class="notice">{{ notice }}</p>
@@ -30,6 +30,7 @@ import {
   fetchAdminContents, publishAdminContent, restoreAdminContent, trashAdminContent,
   unpublishAdminContent, updateAdminContent, updateAdminContentAsset, uploadAdminContentAsset,
 } from '@/services/contents'
+import { canApplyAsyncResult, isSameContentSelection, mergeUploadedAsset, nextAssetSortOrder } from '@/lib/admin-asset-state.mjs'
 
 const emit = defineEmits(['preview'])
 const contents = ref([])
@@ -39,7 +40,15 @@ const activeSection = ref('basic')
 const query = ref('')
 const notice = ref('')
 const saveState = ref('saved')
+const pendingAssetCount = ref(0)
+const publicationBusy = ref(false)
+const assetStatusLabel = ref('')
+const assetBusy = computed(() => pendingAssetCount.value > 0 || saveState.value === 'saving' || publicationBusy.value)
 let searchTimer
+let selectionRevision = 0
+let editRevision = 0
+let assetQueue = Promise.resolve()
+const reservedSortOrders = new Map()
 const filters = [
   { label: '전체', value: '' }, { label: 'Show', value: 'show' }, { label: 'Project', value: 'project' },
   { label: '임시', value: 'draft' }, { label: '공개', value: 'published' }, { label: '휴지통', value: 'trash' },
@@ -68,20 +77,44 @@ async function loadContents() {
 function queueSearch() { clearTimeout(searchTimer); searchTimer = setTimeout(loadContents, 300) }
 function handleDraftUpdate(next) {
   draft.value = next
+  editRevision += 1
   saveState.value = 'unsaved'
 }
-async function selectContent(item) { draft.value = await fetchAdminContent(item.id); saveState.value = 'saved'; activeSection.value = 'basic' }
+async function selectContent(item) {
+  await assetQueue
+  const requestRevision = ++selectionRevision
+  const selected = await fetchAdminContent(item.id)
+  if (requestRevision !== selectionRevision) return
+  draft.value = selected
+  editRevision = 0
+  saveState.value = 'saved'
+  assetStatusLabel.value = ''
+  activeSection.value = 'basic'
+}
 async function createContent() {
-  draft.value = await createAdminContent({ type: ['show', 'project'].includes(activeFilter.value) ? activeFilter.value : 'show', title: '', credits: [], assets: [] })
+  await assetQueue
+  const requestRevision = ++selectionRevision
+  const created = await createAdminContent({ type: ['show', 'project'].includes(activeFilter.value) ? activeFilter.value : 'show', title: '', credits: [], assets: [] })
+  if (requestRevision !== selectionRevision) return
+  draft.value = created
+  editRevision = 0
   saveState.value = 'saved'
   contents.value.unshift(draft.value)
 }
 async function saveDraft() {
   if (!draft.value?.id) return false
+  await assetQueue
+  if (!draft.value?.id) return false
+  const started = currentRevision()
+  const snapshot = { ...draft.value, assets: [...(draft.value.assets || [])] }
   saveState.value = 'saving'
   try {
-    const saved = await updateAdminContent(draft.value.id, draft.value)
-    draft.value = saved
+    const saved = await updateAdminContent(started.contentId, snapshot)
+    if (!canApplyAsyncResult(started, currentRevision())) {
+      if (isSameContentSelection(started, currentRevision())) saveState.value = 'unsaved'
+      return false
+    }
+    draft.value = { ...saved, assets: draft.value.assets }
     saveState.value = 'saved'
     await loadContents()
     return true
@@ -95,26 +128,50 @@ async function save() {
   if (await saveDraft()) notice.value = '변경사항을 저장했습니다.'
 }
 async function uploadAsset(input) {
-  try {
-    const asset = await uploadAdminContentAsset(draft.value.id, input)
-    draft.value = { ...draft.value, assets: [...(draft.value.assets || []), asset] }
-    saveState.value = 'unsaved'
-  } catch (error) { notice.value = error.message }
+  const started = currentRevision()
+  const sortOrder = reserveSortOrder(started.contentId, input.role)
+  return queueAssetOperation(async () => {
+    assetStatusLabel.value = `${roleLabel(input.role)} 업로드 중…`
+    const result = await uploadAdminContentAsset(started.contentId, { ...input, sortOrder })
+    if (isSameContentSelection(started, currentRevision())) {
+      draft.value = {
+        ...draft.value,
+        assets: mergeUploadedAsset(draft.value.assets, result.asset, result.replacedAssetId),
+      }
+      assetStatusLabel.value = `${roleLabel(input.role)} 저장 완료`
+    }
+  })
 }
 async function updateAsset({ asset, ...changes }) {
-  const updated = await updateAdminContentAsset(draft.value.id, asset.id, { ...asset, ...changes })
-  draft.value = { ...draft.value, assets: draft.value.assets.map(item => item.id === asset.id ? updated : item) }
-  saveState.value = 'unsaved'
+  const started = currentRevision()
+  return queueAssetOperation(async () => {
+    assetStatusLabel.value = '이미지 정보 저장 중…'
+    const updated = await updateAdminContentAsset(started.contentId, asset.id, { ...asset, ...changes })
+    if (isSameContentSelection(started, currentRevision())) {
+      draft.value = { ...draft.value, assets: draft.value.assets.map(item => item.id === asset.id ? updated : item) }
+      assetStatusLabel.value = '이미지 정보 저장 완료'
+    }
+  })
 }
 async function deleteAsset(asset) {
-  await deleteAdminContentAsset(draft.value.id, asset.id)
-  draft.value = { ...draft.value, assets: draft.value.assets.filter(item => item.id !== asset.id) }
-  saveState.value = 'unsaved'
+  const started = currentRevision()
+  return queueAssetOperation(async () => {
+    assetStatusLabel.value = '이미지 삭제 중…'
+    await deleteAdminContentAsset(started.contentId, asset.id)
+    if (isSameContentSelection(started, currentRevision())) {
+      draft.value = { ...draft.value, assets: draft.value.assets.filter(item => item.id !== asset.id) }
+      assetStatusLabel.value = '이미지 삭제 완료'
+    }
+  })
 }
 async function publish() {
+  const wasPublished = draft.value?.status === 'published'
   if (!await saveDraft()) return
-  try { draft.value = await publishAdminContent(draft.value.id); notice.value = '콘텐츠를 목록과 Recent Updated에 공개했습니다.'; await loadContents() }
+  await assetQueue
+  publicationBusy.value = true
+  try { draft.value = await publishAdminContent(draft.value.id); notice.value = wasPublished ? '콘텐츠 업데이트를 공개했습니다.' : '콘텐츠를 목록과 Recent Updated에 공개했습니다.'; await loadContents() }
   catch (error) { notice.value = error.message; activeSection.value = error.fields?.poster ? 'images' : 'basic' }
+  finally { publicationBusy.value = false }
 }
 async function unpublish() { draft.value = await unpublishAdminContent(draft.value.id); await loadContents() }
 async function trash() {
@@ -129,6 +186,29 @@ async function duplicate() {
 function preview() { emit('preview', draft.value) }
 function focusField(field) { activeSection.value = field === 'poster' ? 'images' : field === 'credits' ? 'basic' : field === 'body' ? 'content' : 'basic' }
 const statusLabel = status => ({ draft: '임시저장', published: '공개', unpublished: '비공개' }[status] || status)
+const roleLabel = role => ({ poster: '대표 포스터', preview: '목록 프리뷰', gallery: '갤러리 이미지' }[role] || '이미지')
+function currentRevision() {
+  return { contentId: draft.value?.id || '', selectionRevision, editRevision }
+}
+function reserveSortOrder(contentId, role) {
+  if (role !== 'gallery') return 0
+  const key = `${contentId}:${role}`
+  const calculated = nextAssetSortOrder(draft.value?.assets, role)
+  const reserved = Math.max(calculated, reservedSortOrders.get(key) || 0)
+  reservedSortOrders.set(key, reserved + 1)
+  return reserved
+}
+function queueAssetOperation(operation) {
+  pendingAssetCount.value += 1
+  const queued = assetQueue.then(operation)
+  assetQueue = queued.catch(() => {})
+  return queued.catch(error => {
+    assetStatusLabel.value = '이미지 처리 실패 · 기존 이미지는 유지됩니다.'
+    notice.value = error.message
+  }).finally(() => {
+    pendingAssetCount.value -= 1
+  })
+}
 </script>
 
 <style scoped>

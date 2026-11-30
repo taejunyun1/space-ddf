@@ -117,6 +117,28 @@ test('records a sanitized failure when the binding is unavailable', async () => 
   assert.ok(db.requestUpdateValues().includes('email_binding_unavailable'))
 })
 
+for (const [description, body] of [
+  ['a failure payload', JSON.stringify({ success: false, error: 'email_send_failed' })],
+  ['an empty response', ''],
+  ['an acceptance without a message ID', JSON.stringify({ success: true })],
+]) {
+  test(`does not record sent for a successful HTTP status with ${description}`, async () => {
+    const { deliverRentalRequestNotification } = await import('../src/server/rental-notification.mjs')
+    const db = createNotificationDb()
+    const result = await deliverRentalRequestNotification({
+      db,
+      email: { fetch: async () => new Response(body, { status: 202 }) },
+      request: validNotificationRequest(),
+      adminUrl: 'https://spaceddf.xyz/admin',
+      now: () => '2026-10-07T00:00:00.000Z',
+    })
+    assert.equal(result.status, 'failed')
+    assert.equal(result.messageId, null)
+    assert.equal(db.requestUpdateValues()[0], 'failed')
+    assert.equal(db.requestUpdateValues()[5], '2026-10-07T00:01:00.000Z')
+  })
+}
+
 test('records a sanitized failure when the provider rejects delivery', async () => {
   const {
     deliverRentalRequestNotification,

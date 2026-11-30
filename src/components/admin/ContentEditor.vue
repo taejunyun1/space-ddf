@@ -92,17 +92,22 @@
       </label>
     </div>
 
-    <div v-else class="stack">
-      <label>대표 포스터<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" @change="upload($event, 'poster')"></label>
-      <label>목록 프리뷰<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" @change="upload($event, 'preview')"></label>
-      <label>갤러리 이미지<input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" @change="upload($event, 'gallery')"></label>
+    <div v-else class="stack asset-section">
+      <p class="asset-guide">포스터와 목록 프리뷰는 새 파일을 올리면 해당 역할의 기존 1장만 교체됩니다. 갤러리는 여러 장을 계속 추가할 수 있습니다.</p>
+      <p v-if="assetStatusLabel" class="asset-status" aria-live="polite">{{ assetStatusLabel }}</p>
+      <label>대표 포스터 · 1장<input type="file" :disabled="assetBusy" accept="image/jpeg,image/png,image/webp,image/avif" @change="upload($event, 'poster')"></label>
+      <label>목록 프리뷰 · 1장<input type="file" :disabled="assetBusy" accept="image/jpeg,image/png,image/webp,image/avif" @change="upload($event, 'preview')"></label>
+      <label>갤러리 · 여러 장<input type="file" :disabled="assetBusy" multiple accept="image/jpeg,image/png,image/webp,image/avif" @change="upload($event, 'gallery')"></label>
       <div class="asset-grid">
-        <figure v-for="asset in modelValue.assets" :key="asset.id">
-          <img :src="asset.url" :alt="asset.altText || asset.role">
+        <figure v-for="asset in modelValue.assets" :key="asset.id" class="asset-card">
+          <div class="asset-image">
+            <img v-show="!failedAssets.has(asset.id)" :src="asset.url" :alt="asset.altText || asset.role" @load="failedAssets.delete(asset.id)" @error="failedAssets.add(asset.id)">
+            <p v-if="failedAssets.has(asset.id)">이미지를 불러오지 못했습니다.<br>새로고침 후 다시 확인해주세요.</p>
+          </div>
           <figcaption>{{ asset.role }} · {{ asset.uploadStatus }}</figcaption>
-          <input :value="asset.altText" placeholder="대체문구" @change="$emit('update-asset', { asset, altText: $event.target.value })">
-          <input :value="asset.caption" placeholder="캡션" @change="$emit('update-asset', { asset, caption: $event.target.value })">
-          <button type="button" @click="$emit('delete-asset', asset)">이미지 삭제</button>
+          <input :value="asset.altText" :disabled="assetBusy" placeholder="대체문구" @change="$emit('update-asset', { asset, altText: $event.target.value })">
+          <input :value="asset.caption" :disabled="assetBusy" placeholder="캡션" @change="$emit('update-asset', { asset, caption: $event.target.value })">
+          <button type="button" :disabled="assetBusy" @click="$emit('delete-asset', asset)">이미지 삭제</button>
         </figure>
       </div>
     </div>
@@ -110,12 +115,18 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { finishTextComposition, startTextComposition, updateTextInput } from '@/lib/text-input'
 import { normalizeCreditLabel, STANDARD_CREDIT_LABELS } from '@/lib/credit-links.js'
 
-const props = defineProps({ modelValue: { type: Object, required: true }, section: { type: String, default: 'basic' } })
+const props = defineProps({
+  modelValue: { type: Object, required: true },
+  section: { type: String, default: 'basic' },
+  assetBusy: { type: Boolean, default: false },
+  assetStatusLabel: { type: String, default: '' },
+})
 const emit = defineEmits(['update:modelValue', 'update:section', 'upload', 'update-asset', 'delete-asset'])
+const failedAssets = ref(new Set())
 const sections = [{ id: 'basic', label: '1. 기본 정보' }, { id: 'content', label: '2. 내용' }, { id: 'images', label: '3. 이미지' }]
 const set = (key, value) => {
   if (props.modelValue[key] === value) return
@@ -165,5 +176,5 @@ function upload(event, role) {
 </script>
 
 <style scoped>
-.content-editor{padding:22px;min-width:0}.content-editor header p,.content-editor header h1{margin:0 0 5px}.content-editor nav{display:grid;grid-template-columns:repeat(3,1fr);margin:24px 0;border-bottom:1px solid #1c1c1c}.content-editor nav button{padding:12px;border:0;background:#fff}.content-editor nav .active{background:#1c1c1c;color:#fff}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.wide,.content-type-field{grid-column:1/-1}label{display:grid;gap:6px;font-size:13px;font-weight:700}input,select,textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid #999;border-radius:0;font:inherit}.content-type-field{margin:0;padding:0;border:0}.content-type-field legend{margin-bottom:6px;font-size:13px;font-weight:700}.content-type-options{display:grid;grid-template-columns:1fr 1fr}.content-type-options label{display:flex;align-items:center;justify-content:center;padding:11px;border:1px solid #1c1c1c;cursor:pointer}.content-type-options label+label{border-left:0}.content-type-options label.active{background:#1c1c1c;color:#fff}.content-type-options input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.stack{display:grid;gap:16px}.copy-fields{gap:22px}.copy-field{gap:7px;padding:14px;border:1px solid #c7c7c7;background:#fafafa}.copy-field > span{font-size:15px}.copy-field > small{font-size:11px;font-weight:400;color:#666}.copy-field textarea{font-size:15px;line-height:1.65}.short-intro-field{border-left:4px solid #1c1c1c}.short-intro-field textarea{font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:#fff}.body-field{border-left:4px solid #8b8b8b;background:#f3f3f3}.body-field textarea{font-family:'AppleMyungjo','Noto Serif KR','Batang',serif;background:#fff;line-height:1.85}.structured-credit-fields{display:grid;gap:14px;margin-top:8px;padding-top:18px;border-top:1px solid #1c1c1c}.credit-group{display:grid;gap:7px}.credit-group-head,.section-head,.credit-row{display:flex;gap:8px;align-items:center;justify-content:space-between}.credit-group-head strong{min-width:78px;font-size:13px}.credit-group-head button,.credit-row button{flex:0 0 auto;padding:8px;border:1px solid #999;background:#fff}.credit-row input{flex:1;min-width:0}.custom-credit-section{display:grid;gap:7px;padding-top:14px;border-top:1px solid #ccc}.custom-credit-row{display:grid;grid-template-columns:.7fr 1fr 1fr auto}.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.asset-grid figure{margin:0}.asset-grid img{width:100%;aspect-ratio:1;object-fit:cover}@media(max-width:700px){.form-grid{grid-template-columns:1fr}.wide,.content-type-field{grid-column:auto}.credit-row,.custom-credit-row{display:grid;grid-template-columns:1fr auto}.credit-row input{grid-column:1/-1}.credit-row button{grid-column:2}.structured-credit-fields{grid-column:auto}}
+.content-editor{padding:22px;min-width:0}.content-editor header p,.content-editor header h1{margin:0 0 5px}.content-editor nav{display:grid;grid-template-columns:repeat(3,1fr);margin:24px 0;border-bottom:1px solid #1c1c1c}.content-editor nav button{padding:12px;border:0;background:#fff}.content-editor nav .active{background:#1c1c1c;color:#fff}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.wide,.content-type-field{grid-column:1/-1}label{display:grid;gap:6px;font-size:13px;font-weight:700}input,select,textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid #999;border-radius:0;font:inherit}.content-type-field{margin:0;padding:0;border:0}.content-type-field legend{margin-bottom:6px;font-size:13px;font-weight:700}.content-type-options{display:grid;grid-template-columns:1fr 1fr}.content-type-options label{display:flex;align-items:center;justify-content:center;padding:11px;border:1px solid #1c1c1c;cursor:pointer}.content-type-options label+label{border-left:0}.content-type-options label.active{background:#1c1c1c;color:#fff}.content-type-options input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.stack{display:grid;gap:16px}.copy-fields{gap:22px}.copy-field{gap:7px;padding:14px;border:1px solid #c7c7c7;background:#fafafa}.copy-field > span{font-size:15px}.copy-field > small{font-size:11px;font-weight:400;color:#666}.copy-field textarea{font-size:15px;line-height:1.65}.short-intro-field{border-left:4px solid #1c1c1c}.short-intro-field textarea{font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:#fff}.body-field{border-left:4px solid #8b8b8b;background:#f3f3f3}.body-field textarea{font-family:'AppleMyungjo','Noto Serif KR','Batang',serif;background:#fff;line-height:1.85}.structured-credit-fields{display:grid;gap:14px;margin-top:8px;padding-top:18px;border-top:1px solid #1c1c1c}.credit-group{display:grid;gap:7px}.credit-group-head,.section-head,.credit-row{display:flex;gap:8px;align-items:center;justify-content:space-between}.credit-group-head strong{min-width:78px;font-size:13px}.credit-group-head button,.credit-row button{flex:0 0 auto;padding:8px;border:1px solid #999;background:#fff}.credit-row input{flex:1;min-width:0}.custom-credit-section{display:grid;gap:7px;padding-top:14px;border-top:1px solid #ccc}.custom-credit-row{display:grid;grid-template-columns:.7fr 1fr 1fr auto}.asset-guide,.asset-status{margin:0;padding:12px;border:1px solid #aaa;font-size:12px;line-height:1.6}.asset-status{background:#f3f3f3}.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.asset-card{display:grid;gap:7px;margin:0;padding:8px;border:1px solid #bbb}.asset-image{display:grid;place-items:center;aspect-ratio:1;background:#eee}.asset-image>*{grid-area:1/1}.asset-image img{width:100%;height:100%;object-fit:cover}.asset-image p{padding:10px;text-align:center;color:#a32820;font-size:11px;line-height:1.5}.asset-card figcaption{font-size:11px}.asset-card button{padding:9px;border:1px solid;background:#fff}.asset-section :disabled{cursor:wait;opacity:.55}@media(max-width:700px){.form-grid{grid-template-columns:1fr}.wide,.content-type-field{grid-column:auto}.credit-row,.custom-credit-row{display:grid;grid-template-columns:1fr auto}.credit-row input{grid-column:1/-1}.credit-row button{grid-column:2}.structured-credit-fields{grid-column:auto}}
 </style>

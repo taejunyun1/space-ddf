@@ -2,7 +2,7 @@
   <div class="archive-home">
     <h1 class="ddf-visually-hidden">Space DDF - 광주 충장로 대안 예술 공간</h1>
     <section v-if="currentShow" class="current-record" aria-labelledby="current-show-title">
-      <RouterLink class="current-media" :to="currentLink"><img :src="currentHero" :alt="`${currentShow.title} 포스터`" fetchpriority="high" /></RouterLink>
+      <RouterLink class="current-media" :to="currentLink"><img v-image-skeleton :src="currentHero" :alt="`${currentShow.title} 포스터`" fetchpriority="high" /></RouterLink>
       <div class="current-info">
         <p class="current-label"><span>Current Show</span><span>001 / Show</span></p>
         <div class="current-title-wrap"><h2 id="current-show-title" class="current-title">{{ currentShow.title }}</h2><p class="current-credits">{{ credits(currentShow) }}</p></div>
@@ -13,7 +13,7 @@
         </div>
       </div>
     </section>
-    <section v-else class="current-empty"><p class="current-label"><span>Current Show</span><span>Preparing</span></p><h2>다음 전시를 준비하고 있습니다.</h2></section>
+    <section v-else class="current-empty"><p class="current-label"><span>Current Show</span><span>Preparing</span></p><h2>현재 전시준비중입니다</h2></section>
 
     <section id="show" class="ledger-section" aria-labelledby="show-heading">
       <header class="section-heading"><h2 id="show-heading">Show</h2><span>{{ countLabel(shows) }}</span></header>
@@ -26,8 +26,7 @@
     <section id="field" class="ledger-section" aria-labelledby="field-heading">
       <header class="section-heading"><h2 id="field-heading">Exhibition Field</h2><span>Gwangju · Jeonbuk · Jeonnam</span></header>
       <nav class="field-list" aria-label="지역 전시 탐색">
-        <RouterLink class="field-row" to="/archive-map"><span class="field-mark">⌖</span><span class="field-copy"><b>전시 아카이브</b><small>진행 중인 전시를 지도와 목록으로 탐색</small></span><span class="field-action">MAP →</span></RouterLink>
-        <RouterLink class="field-row" to="/archive-map?mode=radar"><span class="field-mark">◉</span><span class="field-copy"><b>전시 레이더</b><small>현재 위치에서 가까운 전시 확인</small></span><span class="field-action">NOW →</span></RouterLink>
+        <RouterLink class="field-row" to="/archive-map"><span class="field-mark">⌖</span><span class="field-copy"><b>패스파인더</b><small>진행 중인 전시와 내 주변 전시를 지도에서 탐색</small></span><span class="field-action">MAP →</span></RouterLink>
         <RouterLink class="field-row" to="/archive-route"><span class="field-mark">↗</span><span class="field-copy"><b>경로 만들기</b><small>여러 전시장을 골라 경유 경로 구성</small></span><span class="field-action">ROUTE →</span></RouterLink>
       </nav>
     </section>
@@ -37,7 +36,8 @@
 </template>
 
 <script setup>
-import { computed, defineComponent, h } from 'vue'
+import { computed, defineComponent, h, onMounted, onUnmounted, ref, withDirectives } from 'vue'
+import { imageSkeleton } from '@/directives/image-skeleton.mjs'
 import { RouterLink } from 'vue-router'
 import { useContentStore } from '@/stores/content'
 import { formatCreditSummary } from '@/lib/credit-links.js'
@@ -46,10 +46,28 @@ import { selectCurrentShow } from '@/lib/home-content.js'
 const store = useContentStore()
 const shows = computed(() => store.showsSortedDesc)
 const projects = computed(() => store.projectsSortedDesc)
-const currentShow = computed(() => selectCurrentShow(store.shows, store.featuredContent) || store.showsSortedDesc[0] || null)
+const now = ref(new Date())
+let dateRefreshTimer
+function refreshCurrentDate() {
+  now.value = new Date()
+  clearTimeout(dateRefreshTimer)
+  const nextMidnight = new Date(now.value)
+  nextMidnight.setUTCHours(15, 0, 0, 0)
+  if (nextMidnight <= now.value) nextMidnight.setUTCDate(nextMidnight.getUTCDate() + 1)
+  dateRefreshTimer = setTimeout(refreshCurrentDate, nextMidnight - now.value)
+}
+onMounted(() => {
+  refreshCurrentDate()
+  document.addEventListener('visibilitychange', refreshCurrentDate)
+})
+onUnmounted(() => {
+  clearTimeout(dateRefreshTimer)
+  document.removeEventListener('visibilitychange', refreshCurrentDate)
+})
+const currentShow = computed(() => selectCurrentShow(store.shows, store.featuredContent, now.value))
 const currentHero = computed(() => store.heroOf(currentShow.value))
 const currentLink = computed(() => store.linkOf(currentShow.value))
-const currentLocation = computed(() => currentShow.value?.location || currentShow.value?.venue || '')
+const currentLocation = computed(() => (currentShow.value?.location || currentShow.value?.venue) ? '스페이스 DDF' : '')
 const currentDescription = computed(() => String(currentShow.value?.summary || currentShow.value?.excerpt || currentShow.value?.description || currentShow.value?.body || '').replace(/\s+/g, ' ').trim().slice(0, 220))
 const credits = item => Array.isArray(item?.credits) ? formatCreditSummary(item.credits) : item?.meta || ''
 const countLabel = items => `${String(items.length).padStart(2, '0')} records`
@@ -63,7 +81,7 @@ const ArchiveList = defineComponent({
       h('span', { class: 'record-index' }, recordIndex(index, props.kind)),
       h('div', { class: 'record-copy' }, [h('h3', item.title), h('small', credits(item))]),
       h('time', { class: 'record-date' }, item.dateRange),
-      h('span', { class: 'thumb-slot' }, [h('img', { class: 'row-thumb', src: store.thumbOf(item), alt: '', loading: 'lazy' })]),
+      h('span', { class: 'thumb-slot' }, [withDirectives(h('img', { class: 'row-thumb', src: store.thumbOf(item), alt: '', loading: 'lazy' }), [[imageSkeleton]])]),
       h('span', { class: 'row-arrow', 'aria-hidden': 'true' }, '→'),
     ])))
   },

@@ -1,0 +1,9 @@
+img.image-skeleton-loading {
+  background: linear-gradient(100deg, #eeedeb 25%, #f8f7f5 45%, #eeedeb 65%);
+  background-size: 250% 100%;
+  animation: ddf-image-skeleton 1.5s ease-in-out infinite;
+  color: transparent;
+}
+img.image-skeleton-error { background: #eeedeb; color: #686661; }
+@keyframes ddf-image-skeleton { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { img.image-skeleton-loading { animation: none; background: #eeedeb; } }

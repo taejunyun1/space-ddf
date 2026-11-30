@@ -29,14 +29,14 @@
       </div>
 
       <div v-if="items.length === 0 && !loading" class="map-fallback" role="status">
-        <p>현재 진행 중인 전시가 없습니다.</p>
+        <p>{{ emptyMessage }}</p>
       </div>
 
       <div v-if="selectionUnavailable && !loading" class="map-notice" role="status">
         <p>이 기록은 현재 지도 표시 대상이 아닙니다.</p>
       </div>
 
-      <aside v-if="selectedItem" class="map-detail" aria-live="polite">
+      <aside v-if="selectedItem && showDetails" class="map-detail" aria-live="polite">
         <div class="detail-kicker">
           <span class="ddf-pill city" :class="selectedItem.city">{{ selectedItem.cityLabel }}</span>
           <span class="ddf-pill">{{ archiveTypeLabel(selectedItem) }}</span>
@@ -131,6 +131,8 @@ const CITY_COLORS = {
 }
 
 const props = defineProps({
+  showDetails: { type: Boolean, default: true },
+  emptyMessage: { type: String, default: '현재 진행 중인 전시가 없습니다.' },
   title: {
     type: String,
     required: true,
@@ -159,6 +161,7 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  gestureHandling: { type: String, default: 'greedy' },
   selectedRouteIds: { type: Array, default: () => [] },
   routeLimitReached: { type: Boolean, default: false },
 })
@@ -166,6 +169,7 @@ const props = defineProps({
 const emit = defineEmits(['select', 'toggle-route'])
 const mapElement = ref(null)
 const mapError = ref('')
+let disposed = false
 let googleMap = null
 let markerMap = new Map()
 let AdvancedMarkerElement = null
@@ -229,7 +233,9 @@ const selectedGroupItems = computed(() => {
 
 onMounted(initMap)
 onBeforeUnmount(() => {
+  disposed = true
   clearMarkers()
+  googleMap = null
   window.gm_authFailure = previousAuthFailure
 })
 
@@ -259,13 +265,14 @@ async function initMap() {
     const markerLibrary = await loadGoogleMapsLibrary('marker')
     AdvancedMarkerElement = markerLibrary.AdvancedMarkerElement
     await nextTick()
+    if (disposed || !mapElement.value) return
 
     googleMap = new GoogleMap(mapElement.value, {
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
       clickableIcons: false,
       fullscreenControl: false,
-      gestureHandling: 'greedy',
+      gestureHandling: props.gestureHandling,
       mapTypeControl: false,
       mapId: googleMapsMapId(),
       scaleControl: false,
@@ -274,6 +281,7 @@ async function initMap() {
 
     syncMarkers()
   } catch (err) {
+    if (disposed) return
     mapError.value = 'Google 지도를 불러오지 못했습니다'
     console.error(err)
   }
@@ -304,6 +312,7 @@ function syncMarkers({ fitBounds = true } = {}) {
     if (fitBounds) fitVisibleMarkers()
     focusSelectedMarker()
   } catch (err) {
+    if (disposed) return
     mapError.value = 'Google 지도 마커를 표시하지 못했습니다'
     console.error(err)
     clearMarkers()
@@ -406,6 +415,7 @@ function markerContent(group, selected) {
 }
 
 function markerTitle(group) {
+  if (group.archiveType === 'venue') return `${group.venue} 장소`
   const label = group.archiveType === 'screening' ? '상영' : group.archiveType === 'mixed' ? '기록' : '전시'
   const statusLabel = group.status === 'ongoing' ? '현재 관람 가능 ' : ''
   return `${group.venue} ${statusLabel}${label} ${group.count}개`

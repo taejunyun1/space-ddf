@@ -1,3 +1,4 @@
+import { isPublicContent } from '../lib/content-visibility.mjs'
 // src/stores/content.js
 import { defineStore } from 'pinia'
 import defaultImage from '@/assets/default.png'
@@ -10,17 +11,18 @@ import { contentActions } from './lib/content-actions'
 
 /** 슬러그 리스트: /src/assets/show/<slug>/ */
 const SHOW_SLUGS = [
+  'house-of-waters',
   'radar-without-a-signal-copy-4952',
   'myulmang-unboxing',
   'water-photo-automat',
   'absolute',
   'dohoon',
-  // 'dokkaebi',
+  'dokkaebi',
   'doyoung',
   'jungkang',
   'junhyung',
-  // 'meme',
-  // 'seungwan',
+  'meme',
+  'seungwan',
   'swiss-pavilion',
   'technically',
   'subeom',
@@ -38,6 +40,27 @@ const SHOW_SLUGS = [
 
 /** 슬러그별 메타(여기서 개별 수정) */
 const SHOW_META = {
+  'house-of-waters': {
+    title: '《물들의 집》',
+    startDate: '2026-11-13',
+    endDate: '2026-11-19',
+    dateRange: '2026. 11. 13.(금) – 11. 19.(목) · 13:00–19:00 · 휴관일 없음',
+    location: '스페이스 디디에프 · 광주 동구 충장로46번길 8-8 1층',
+    credits: [
+      'Artists 박수현, 김예진',
+      'Curating 호이요(박수현, 김예진)',
+      '글자문 계미현 https://www.instagram.com/gyemihyun/',
+      '도움 최소연 https://www.instagram.com/jetzt.s/',
+      'Support 전남광주통합특별시, (재)전라남도문화재단',
+    ],
+    description: `《물들의 집》은 기묘하고, 망가지고, 경로가 뒤틀린 강에 관한 이야기다. 강이 발원지에서 하류로 이어진다는 흐름을 거스르고, 복수의 장소에 머무르면서 몸의 감각을 곤두세우고 강과 함께하기를 연습한다.
+
+‘집’은 튼튼하고 고정적이지 못하다. 메마르고, 범람하고, 경계가 애매한 유동적인 장소이자 흙탕물로 뒤범벅이 된 곳이다. 터널로 빨려 들어가서 자원이 되고, 갇히고, 온 세상을 집어삼키기도 한다. ‘물들’은 그런 집 안팎을 떠돌며 사는 존재들이다.
+
+섬진강과 보성강이 만나는 구간 근처를 매일 걷고 보고 들었다. 몸을 적시면서 수중카메라와 수중마이크를 물속에 담그고, 답사 일지를 써나갔다. 리서치와 경험, 상상이 뒤섞여 꿈, 현실, 전설을 오가는 경계가 모호한 글이 되었다. 텍스트 작업은 영상, 소리 조각(Sound Sculpture)과 엉켜 ‘물’을 헤매는 풍경을 만든다.
+
+물과 뭍을 오가는, 미끌거리고 끈적이는 퀴어적인 존재들을 만났다. 물의 기억이 껍질에 새겨지듯이, 축축한 점토에 반복적으로 손자국을 남기며 그들을 떠올리고, 필드레코딩을 통해 모은 소리가 껍질에 투과된다. 물이 몸을 만들고, 몸이 물을 만들어 간다.`,
+  },
   'radar-without-a-signal-copy-4952': {
     title: '신호없는 레이더, RADAR WITHOUT A SIGNAL',
     startDate: '2026-08-22',
@@ -62,8 +85,7 @@ const SHOW_META = {
     title: '<미완결을 성취하는 법> 신수와 개인전',
     dateRange: '2025.09.30 – 10.12',
     credits: ['Artists 신수와', '','Critic 양효실', 'Graphic 페이퍼 컴퍼니', 'Support 한국문화예술위원회', 'Archive 최관호'],
-    body : `  김지혜는 한국과 베를린을 거점으로 활동하는 한국인 예술가로, 익명의 군중의 움직임과 심리를 탐구하는 작품을 선보인다. 작은 마을인 나주에서 어린시절을 보냈고, 후에 광주광역시와 서울로 이주하면서 도시 환경이 인간의 상호작용을 어떻게 형성하는지에 대한 깊은 관심을 갖게 되었다. 드로잉, 비디오, 설치 미술을 아우르는 그녀의 작품은 종종 사람들의 흐름을 집단적 힘으로 묘사하며, 이를 끊임없이 움직이는 강에 비유한다. 
-`,
+    body: '',
     description : ` 
 <가까움을 안으로 멀리 끌어당기는 방법>
 
@@ -200,21 +222,17 @@ const SHOW_META = {
 점점 짙어지는 질문들에 얼버무리기 지쳐, 나를 똑바로 쳐다보기로 결심했다. <짐생 展>의 작품들은 그 과정에서 남겨진 흔적들이다.
     `,
   },
-//   dokkaebi: {
-//     title: '<도깨비불> 단체전',
-//     dateRange: '2025.02.04 – 02.16',
-//     credits: ['Artists  강산, 김경모, 김연경, 남석우, 박우인, 박희문, 송미경, 여송주, 윤상하, 이올, 임수범, 하도훈, 하승완', 'Curating 최하얀', 'Graphic 유수산', 'Support Space DDF'],
-//     description: `
-//     전시 ≪도깨비불≫은 광주·전남·전북에서 나고 자라 다양한 지역에서 활동을 이어가고 있는 젊은 회화작가 13인과 이들의 작품을 한자리에서 톺아보고자 기획되었다. 해당 전시에서 ‘회화(繪畫)’는 캔버스나 종이 등의 평면상에 펜, 유화, 아크릴, 수채와 같은 미디엄을 이용하여 작가의 아이디어와 개념을 다양한 형상(形象)으로 구현하는 것으로 제한되었으며, 작가들은 서로의 작품세계와 작업 구상에 관한 피드백을 나누고 이 과정을 통해 작품을 제작하는 시간을 지나왔다.
-
-// 오랜 기간 왕좌를 지켜오며 끊임없이 그 위치를 위협받아온 회화는 최근 AI 이미지 생성기와 같은 기술적 발전 이후 도리어 더 주목을 받게 되었다. 사진의 발명에 대한 반동으로 초현실주의와 같은 장르가 등장했듯이 다시 한번 예술가만의 고유성과 독창성을 ‘회화’로서 증명해야 하는 난관에 부딪혔기 때문이다. 이번 전시에 참여한 작가들은 대학을 갓 졸업해 앞으로의 생활을 고민하고 있거나, 어느 정도 시간이 지나 전업작가로의 전환과 작업에서의 심화를 꾀하는 젊은 나이대로 구성되었다.
-
-// 작가들은 자신의 작품을 평면상이라는 피부 위에서 구부리거나 펴보며, 그 크기와 역량을 가늠하는 경험을 지나온 것으로 보인다. 이들은 육肉화된 신체적 표현을 통해 문제의식을 전달하거나(강 산 송미경), 상상된 현실에서의 작가적 분투를 표현하기도 하고(남석우 박희문 여송주 윤상하), 신·국가·조상의 기원과 같이 주어진 ‘영토’에 대한 문제의식을 제기하고(이 올 임수범 하승완), AI나 밈 이미지 등 이미지 구조 변화의 흐름에 빠르게 반응하면서(김경모 김연경), 주변의 환경과 그에 따른 감정적·신체적 변화를 포착하고 질문하는 작업을 선보인다.(박우인 하도훈)
-
-// 결국 이들의 작업이란 지역, 국가 등의 파괴된 영토 위에서 몸싸움을 벌이는 현장이자 새로운 기술들과의 관계 아래 자신의 주제와 형태를 끊임없이 재조직하는 행위로 이해된다. 따라서 금번 전시는 장르에 대한 질문뿐 아니라 ‘작가’의 삶을 이어나감에 있어 닥쳐온 문제에 대한 답을 풀어가는 이들의 고군분투를 담아내고 있을지도 모르겠다. 이곳에 모인 13인 작가들의 교류가 서로를 지탱할 수 있는 튼튼한 지지체가 되기를, 그리고 어두운 곳에서 떼를 이루어 빛을 발하는 도깨비불처럼 이들의 예술적 역량이 지금 우리들의 발 앞에 놓인 어둠을 몰아내는 빛이 될 수 있기를 바란다. 
-
-//     `,
-//   },
+  dokkaebi: {
+    title: '<도깨비불> 단체전',
+    dateRange: '2025.02.04 – 02.16',
+    credits: ['Artists  강산, 김경모, 김연경, 남석우, 박우인, 박희문, 송미경, 여송주, 윤상하, 이올, 임수범, 하도훈, 하승완', 'Curating 최하얀', 'Graphic 유수산', 'Support Space DDF'],
+    description: `
+    전시 ≪도깨비불≫은 광주·전남·전북에서 나고 자라 다양한 지역에서 활동을 이어가고 있는 젊은 회화작가 13인과 이들의 작품을 한자리에서 톺아보고자 기획되었다. 해당 전시에서 ‘회화(繪畫)’는 캔버스나 종이 등의 평면상에 펜, 유화, 아크릴, 수채와 같은 미디엄을 이용하여 작가의 아이디어와 개념을 다양한 형상(形象)으로 구현하는 것으로 제한되었으며, 작가들은 서로의 작품세계와 작업 구상에 관한 피드백을 나누고 이 과정을 통해 작품을 제작하는 시간을 지나왔다.
+오랜 기간 왕좌를 지켜오며 끊임없이 그 위치를 위협받아온 회화는 최근 AI 이미지 생성기와 같은 기술적 발전 이후 도리어 더 주목을 받게 되었다. 사진의 발명에 대한 반동으로 초현실주의와 같은 장르가 등장했듯이 다시 한번 예술가만의 고유성과 독창성을 ‘회화’로서 증명해야 하는 난관에 부딪혔기 때문이다. 이번 전시에 참여한 작가들은 대학을 갓 졸업해 앞으로의 생활을 고민하고 있거나, 어느 정도 시간이 지나 전업작가로의 전환과 작업에서의 심화를 꾀하는 젊은 나이대로 구성되었다.
+작가들은 자신의 작품을 평면상이라는 피부 위에서 구부리거나 펴보며, 그 크기와 역량을 가늠하는 경험을 지나온 것으로 보인다. 이들은 육肉화된 신체적 표현을 통해 문제의식을 전달하거나(강 산 송미경), 상상된 현실에서의 작가적 분투를 표현하기도 하고(남석우 박희문 여송주 윤상하), 신·국가·조상의 기원과 같이 주어진 ‘영토’에 대한 문제의식을 제기하고(이 올 임수범 하승완), AI나 밈 이미지 등 이미지 구조 변화의 흐름에 빠르게 반응하면서(김경모 김연경), 주변의 환경과 그에 따른 감정적·신체적 변화를 포착하고 질문하는 작업을 선보인다.(박우인 하도훈)
+결국 이들의 작업이란 지역, 국가 등의 파괴된 영토 위에서 몸싸움을 벌이는 현장이자 새로운 기술들과의 관계 아래 자신의 주제와 형태를 끊임없이 재조직하는 행위로 이해된다. 따라서 금번 전시는 장르에 대한 질문뿐 아니라 ‘작가’의 삶을 이어나감에 있어 닥쳐온 문제에 대한 답을 풀어가는 이들의 고군분투를 담아내고 있을지도 모르겠다. 이곳에 모인 13인 작가들의 교류가 서로를 지탱할 수 있는 튼튼한 지지체가 되기를, 그리고 어두운 곳에서 떼를 이루어 빛을 발하는 도깨비불처럼 이들의 예술적 역량이 지금 우리들의 발 앞에 놓인 어둠을 몰아내는 빛이 될 수 있기를 바란다.
+    `,
+  },
   doyoung: {
     title: '<Thick / Thin, > 김도영 개인전',
     dateRange: '2021.07.27 – 08.18',
@@ -252,18 +270,18 @@ const SHOW_META = {
     credits: ['Artists 임수범', 'Curating Space DDF', 'Graphic 임수범', 'Support 광주비엔날레<GB작가탐방>', 'Archive 임수범'],
     description: ' ',
   },
-  // meme: {
-  //   title: '<memetogram> 김경모 개인전',
-  //   dateRange: '2025.07.23 – 08.03',
-  //   credits: ['Artists 김경모', 'Curating 최하얀', 'Graphic 빠른손 스튜디오', 'Support Space DDF', 'Archive 윤태준'],
-  //   description: ' ',
-  // },
-  // seungwan: {
-  //   title: '<Ruins full of Rug and Jewels> 하승완 개인전',
-  //   dateRange: '2021.08.24 – 09.15',
-  //   credits: ['Artists 하승완', 'Curating 최하얀', 'Graphic 하승완', 'Support Space DDF', 'Archive 윤태준'],
-  //   description: ' ',
-  // },
+  meme: {
+    title: '<memetogram> 김경모 개인전',
+    dateRange: '2025.07.23 – 08.03',
+    credits: ['Artists 김경모', 'Curating 최하얀', 'Graphic 빠른손 스튜디오', 'Support Space DDF', 'Archive 윤태준'],
+    description: ' ',
+  },
+  seungwan: {
+    title: '<Ruins full of Rug and Jewels> 하승완 개인전',
+    dateRange: '2021.08.24 – 09.15',
+    credits: ['Artists 하승완', 'Curating 최하얀', 'Graphic 하승완', 'Support Space DDF', 'Archive 윤태준'],
+    description: ' ',
+  },
   'swiss-pavilion': {
     title: '<Showcase> 스위스 파빌리온 연계전시',
     dateRange: '2023.04.07 – 07.09',
@@ -487,8 +505,8 @@ export const useContentStore = defineStore('content', {
     defaultThumb: defaultImage,
     defaultHero: defaultImage,
 
-    projects: makeProjectsFromSlugs(PROJECT_SLUGS, PROJECT_META),
-    shows: makeShowsFromSlugs(SHOW_SLUGS, SHOW_META),
+    projects: makeProjectsFromSlugs(PROJECT_SLUGS, PROJECT_META).filter(isPublicContent),
+    shows: makeShowsFromSlugs(SHOW_SLUGS, SHOW_META).filter(isPublicContent),
     featuredContent: null,
     contentHydrated: false,
     contentSource: 'static',

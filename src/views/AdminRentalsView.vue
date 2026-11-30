@@ -124,6 +124,12 @@
                     {{ notificationMeta.label }}
                   </strong>
                   <p
+                    v-if="selectedRequest.notificationStatus === 'sent'"
+                    class="notification-help"
+                  >
+                    메일 서비스가 전송 요청을 접수했습니다. 받은편지함 도착 여부는 별도 확인이 필요합니다.
+                  </p>
+                  <p
                     v-if="selectedRequest.notificationStatus === 'failed'"
                     class="notification-help"
                   >
@@ -528,7 +534,7 @@ const STATUS_META = {
 }
 const NOTIFICATION_META = {
   pending: { label: '메일 발송 대기', className: 'notification-pending' },
-  sent: { label: '메일 발송됨', className: 'notification-sent' },
+  sent: { label: '메일 전송 접수됨', className: 'notification-sent' },
   failed: { label: '메일 발송 실패', className: 'notification-failed' },
   not_applicable: {
     label: '메일 알림 이전 신청',

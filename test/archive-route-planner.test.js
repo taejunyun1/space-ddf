@@ -348,11 +348,13 @@ test('route planner radio inputs reuse the DDF keyboard focus treatment', () => 
   assert.doesNotMatch(view, /\.route-choice input:focus-visible/)
 })
 
-test('archive route has dedicated canonical Korean SEO metadata', () => {
+test('archive route has dedicated canonical Korean SEO metadata', async () => {
   const seo = readProjectFile('src/lib/seo.js')
+  const { PAGE_SEO } = await import('../src/lib/page-seo.mjs')
 
   assert.match(seo, /route\.name === 'archive-route'/)
-  assert.match(seo, /전시 길찾기/)
+  assert.match(PAGE_SEO['/archive-route'].title, /전시 길찾기/)
+  assert.match(PAGE_SEO['/archive-route'].description, /광주·전북·전남/)
   assert.match(seo, /archive-route.*'\/archive-route'|'\/archive-route'.*archive-route/s)
 })
 

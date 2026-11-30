@@ -6,7 +6,7 @@
       </RouterLink>
 
       <header class="route-header">
-        <p class="ddf-kicker">Archive Route</p>
+        <p class="ddf-kicker">패스파인더 · 경로 만들기</p>
         <h1 id="route-planner-title" class="ddf-section-title">진행 중 전시 길찾기</h1>
         <p>방문할 전시를 순서대로 선택하면 네이버 지도에서 경로를 엽니다.</p>
         <ArchiveModeTabs :selected-ids="selectedIds" />

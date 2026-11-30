@@ -3,6 +3,11 @@ import { describe, it } from 'node:test'
 import { buildManualExhibition } from '../src/manual-source.js'
 
 describe('buildManualExhibition', () => {
+  it('keeps website popup labels out of public exhibitions even when imported again', () => {
+    const record = buildManualExhibition({ title: '팝업레이어 알림', venue: '광주미디어아트플랫폼', visibility: 'public' })
+    assert.equal(record.visibility, 'review')
+    assert.equal(record.reviewReason, 'invalid_exhibition_title')
+  })
   it('normalizes a manual submission into an exhibition record', () => {
     const r = buildManualExhibition({
       title: '<미완결을 성취하는 법> 신수와 개인전',

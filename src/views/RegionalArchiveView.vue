@@ -9,7 +9,7 @@
   >
     <section class="archive-list-pane" aria-labelledby="archive-title">
       <header class="archive-header">
-        <p class="ddf-kicker">Regional Archive</p>
+        <p class="ddf-kicker">패스파인더</p>
         <h1 id="archive-title" class="ddf-section-title">지금, 광주 · 전북 · 전남 전시</h1>
         <p class="archive-summary">현재 진행 중인 전시·상영만 지도와 목록에 표시합니다.</p>
         <ArchiveModeTabs :selected-ids="selectedIds" />

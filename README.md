@@ -4,18 +4,36 @@ Vue 3 기반 Space DDF 전시 및 프로젝트 아카이브입니다.
 
 ## 로컬 실행
 
-Node.js와 npm이 필요합니다.
+Node.js 24.x와 npm으로 검증했습니다. `.nvmrc`가 있으므로 nvm을 사용한다면 `nvm install` 후 `nvm use`로 맞출 수 있습니다.
 
-```
-npm install
+다른 컴퓨터에서 처음 받는 경우:
+
+```bash
+git clone https://github.com/taejunyun1/space-ddf.git
+cd space-ddf
+npm ci
+cp .env.example .env.local
 npm run serve
 ```
+
+이미 받은 컴퓨터에서는 `main` 브랜치에서 `git pull --ff-only` 후 `npm ci`를 실행합니다.
+다른 브랜치에서 수정 중이라면 먼저 변경 사항을 커밋하거나 보관하고 전환합니다.
+
+전시 원본과 미리보기 이미지는 저장소에 포함됩니다. `node_modules/`, `dist/`, `output/`,
+브라우저 테스트 기록과 로컬 DB는 포함하지 않으며 필요한 빌드 파일은 명령으로 다시 생성합니다.
+Cloudflare에 저장된 운영 콘텐츠·업로드 이미지는 기존 D1/R2를 계속 사용합니다.
+
+Vite 개발 서버에서는 정적 전시 데이터로 화면을 확인할 수 있습니다. 관리자·대관 API를
+로컬에서 사용하려면 [Cloudflare 대관 설정](docs/cloudflare-rental-deployment.md)과
+[콘텐츠 관리 설정](docs/cloudflare-content-management.md)을 따릅니다.
+`.env.local`, `.dev.vars`, 관리자 비밀번호와 Cloudflare 인증 정보는 Git에 올리지 않습니다.
 
 ## 검증 및 빌드
 
 ```
 npm run lint
-npm run build
+npm test
+npm run build:pages
 npm run smoke
 ```
 

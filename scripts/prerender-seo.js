@@ -14,22 +14,22 @@ const SITE_NAME = 'Space DDF'
 const DEFAULT_DESCRIPTION = 'Space DDF는 광주 동구 충장로에 위치한 대안 예술 공간입니다. 사진, 미디어아트, 설치 등 실험적 전시와 전시 대관, 워크숍, 오픈 포트폴리오 프로그램을 운영합니다.'
 const DEFAULT_IMAGE = '/og-default.jpg'
 const DEFAULT_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
-const STATIC_SPA_ROUTES = ['/home', '/rental', '/archive-map', '/archive-route', '/admin']
-const ARCHIVE_ROUTE_TITLE = '진행 중 전시 길찾기 | Space DDF'
-const ARCHIVE_ROUTE_DESCRIPTION = '현재 위치, 광주비엔날레전시관, ACC에서 진행 중인 지역 전시장까지 이동 경로를 선택합니다.'
+const STATIC_SPA_ROUTES = ['/home', '/rental', '/archive', '/archive-map', '/archive-route', '/pavilion-map', '/admin']
 
 async function main() {
   const rentalSeo = await import('../src/lib/rental-seo.mjs')
+  const pageSeo = await import('../src/lib/page-seo.mjs')
   if (!fs.existsSync(indexFile)) {
     throw new Error('dist/index.html not found. Run the production build first.')
   }
 
   const template = fs.readFileSync(indexFile, 'utf8')
   const data = readContentData()
+  const { isPublicContent } = await import('../src/lib/content-visibility.mjs')
   const routes = [
     ...data.showSlugs.map(slug => itemFromMeta('show', slug, data.showMeta[slug] || {})),
     ...data.projectSlugs.map(slug => itemFromMeta('project', slug, data.projectMeta[slug] || {})),
-  ]
+  ].filter(isPublicContent)
 
   for (const item of routes) {
     const routePath = item.kind === 'project'
@@ -46,9 +46,29 @@ async function main() {
     const target = path.join(distDir, routePath, 'index.html')
 
     fs.mkdirSync(path.dirname(target), { recursive: true })
-    fs.writeFileSync(target, renderStaticRouteHtml(template, routePath, rentalSeo))
+    fs.writeFileSync(target, renderStaticRouteHtml(template, routePath, rentalSeo, pageSeo))
   }
 
+  const { buildArtistArchive } = await import('../src/lib/artist-archive.mjs')
+  const { artistContacts } = await import('../src/data/artist-contacts.mjs')
+  const { artistSeo, artistPath } = await import('../src/lib/artist-seo.mjs')
+  const artists = buildArtistArchive(data.showSlugs.map(slug => ({ ...data.showMeta[slug], slug })), artistContacts).filter(artist => !artist.institution)
+  for (const artist of artists) {
+    const meta = artistSeo(artist)
+    let html = renderStaticRouteHtml(template, meta.path, rentalSeo, { PAGE_SEO: { [meta.path]: { ...meta, language: 'ko-KR' } }, pageStructuredData: () => meta.structuredData })
+    const content = `<main><a href="/archive">전체 작가</a><h1>${escapeText(artist.name)}</h1><h2>참여 전시</h2><ul>${artist.exhibitions.map(show => `<li><a href="/shows/${escapeAttribute(show.slug)}">${escapeText(show.title)}</a> ${escapeText(show.year)}</li>`).join('')}</ul>${[artist.website, artist.instagram, artist.profile].filter(Boolean).map(url => `<p><a href="${escapeAttribute(url)}">${escapeText(url)}</a></p>`).join('')}</main>`
+    html = html.replace('<div id="app"></div>', `<div id="app">${content}</div>`)
+    const target = path.join(distDir, decodeURIComponent(meta.path), 'index.html')
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    fs.writeFileSync(target, html)
+  }
+  const archiveFile = path.join(distDir, 'archive/index.html')
+  fs.writeFileSync(archiveFile, fs.readFileSync(archiveFile, 'utf8').replace('<div id="app"></div>', `<div id="app"><main><h1>작가 아카이브</h1><ul>${artists.map(artist => `<li><a href="${artistPath(artist.name)}">${escapeText(artist.name)}</a></li>`).join('')}</ul></main></div>`))
+  console.log(`Prerendered ${artists.length} artist pages.`)
+
+  fs.writeFileSync(indexFile, renderStaticRouteHtml(template, '/', rentalSeo, pageSeo))
+  const paths = ['/', '/rental', '/archive', '/archive-map', '/archive-route', '/pavilion-map', ...artists.map(artist => artistPath(artist.name)), ...routes.map(item => `/${item.kind === 'project' ? 'projects' : 'shows'}/${item.slug}`)]
+  fs.writeFileSync(path.join(distDir, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + paths.map(route => `  <url><loc>${escapeText(absoluteUrl(route))}</loc></url>`).join('\n') + '\n</urlset>\n')
   console.log(`Prerendered ${routes.length} detail routes.`)
 }
 
@@ -120,8 +140,11 @@ function itemFromMeta(kind, slug, meta) {
   return {
     kind,
     slug,
+    credits: meta.credits || [],
     title: meta.title || slug,
     dateRange: meta.dateRange || '',
+    startDate: meta.startDate,
+    endDate: meta.endDate,
     summary: meta.summary || '',
     description: meta.description || '',
     body,
@@ -132,7 +155,8 @@ function renderRouteHtml(template, item, routePath) {
   const canonical = absoluteUrl(routePath)
   const title = `${compactText(item.title)} | ${SITE_NAME}`
   const description = truncate(item.summary || item.description || item.body[0] || DEFAULT_DESCRIPTION)
-  const image = absoluteUrl(DEFAULT_IMAGE)
+  const preview = fs.readdirSync(path.join(distDir, 'img')).find(file => file.startsWith(`${item.slug}.`) && /\.(webp|png|jpg)$/.test(file))
+  const image = absoluteUrl(preview ? `/img/${preview}` : DEFAULT_IMAGE)
   const structuredData = JSON.stringify(detailStructuredData(item, canonical, description, image), null, 2)
 
   let html = template
@@ -160,7 +184,7 @@ function renderRouteHtml(template, item, routePath) {
   return html
 }
 
-function renderStaticRouteHtml(template, routePath, rentalSeo) {
+function renderStaticRouteHtml(template, routePath, rentalSeo, pageSeo) {
   if (routePath === rentalSeo.RENTAL_CANONICAL_PATH) {
     const canonical = absoluteUrl(routePath)
     const image = absoluteUrl(DEFAULT_IMAGE)
@@ -189,22 +213,28 @@ function renderStaticRouteHtml(template, routePath, rentalSeo) {
     return html
   }
 
-  if (routePath !== '/archive-route') return template
+  if (routePath === '/admin') return replaceMeta(template, 'name', 'robots', 'noindex, nofollow')
+  const page = pageSeo.PAGE_SEO[routePath === '/home' ? '/' : routePath]
+  if (!page) return template
 
-  const canonical = absoluteUrl(routePath)
+  const { title, description } = page
+
+  const canonical = absoluteUrl(routePath === '/home' ? '/' : routePath)
   const image = absoluteUrl(DEFAULT_IMAGE)
-  let html = template
+  let html = template.replace('<html lang="ko">', `<html lang="${page.language === 'en' ? 'en' : 'ko'}">`)
+  html = replaceMeta(html, 'property', 'og:locale', page.language === 'en' ? 'en_US' : 'ko_KR')
+  html = html.replace(/<script id="route-structured-data" type="application\/ld\+json">[\s\S]*?<\/script>/, `<script id="route-structured-data" type="application/ld+json">${JSON.stringify(pageSeo.pageStructuredData(routePath === '/home' ? '/' : routePath, artGalleryStructuredData())).replace(/</g, '\\u003c')}</script>`)
 
-  html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeText(ARCHIVE_ROUTE_TITLE)}</title>`)
+  html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeText(title)}</title>`)
   html = replaceCanonical(html, canonical)
-  html = replaceMeta(html, 'name', 'description', ARCHIVE_ROUTE_DESCRIPTION)
-  html = replaceMeta(html, 'property', 'og:title', ARCHIVE_ROUTE_TITLE)
-  html = replaceMeta(html, 'property', 'og:description', ARCHIVE_ROUTE_DESCRIPTION)
+  html = replaceMeta(html, 'name', 'description', description)
+  html = replaceMeta(html, 'property', 'og:title', title)
+  html = replaceMeta(html, 'property', 'og:description', description)
   html = replaceMeta(html, 'property', 'og:url', canonical)
   html = replaceMeta(html, 'property', 'og:image', image)
   html = replaceMeta(html, 'property', 'og:image:alt', 'Space DDF 전시공간 대표 이미지')
-  html = replaceMeta(html, 'name', 'twitter:title', ARCHIVE_ROUTE_TITLE)
-  html = replaceMeta(html, 'name', 'twitter:description', ARCHIVE_ROUTE_DESCRIPTION)
+  html = replaceMeta(html, 'name', 'twitter:title', title)
+  html = replaceMeta(html, 'name', 'twitter:description', description)
   html = replaceMeta(html, 'name', 'twitter:image', image)
   html = replaceMeta(html, 'name', 'twitter:image:alt', 'Space DDF 전시공간 대표 이미지')
 
@@ -244,8 +274,6 @@ function removeMeta(html, attribute, name) {
 
 function detailStructuredData(item, canonical, description, image) {
   const { start, end } = parseDateRange(item.dateRange)
-  const lastDate = end || start
-  const completed = lastDate && lastDate < new Date()
 
   return {
     '@context': 'https://schema.org',
@@ -263,7 +291,7 @@ function detailStructuredData(item, canonical, description, image) {
             '@type': 'ListItem',
             position: 2,
             name: item.kind === 'project' ? 'Project' : 'Show',
-            item: canonical,
+            item: absoluteUrl('/'),
           },
           {
             '@type': 'ListItem',
@@ -280,12 +308,10 @@ function detailStructuredData(item, canonical, description, image) {
         description,
         url: canonical,
         image: [image],
-        startDate: dateToIso(start),
-        endDate: dateToIso(end || start),
+        startDate: item.startDate || dateToIso(start),
+        endDate: item.endDate || dateToIso(end || start),
         eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-        eventStatus: completed
-          ? 'https://schema.org/EventCompleted'
-          : 'https://schema.org/EventScheduled',
+        eventStatus: 'https://schema.org/EventScheduled',
         location: {
           '@id': `${SITE_URL}/#organization`,
         },
@@ -303,6 +329,7 @@ function artGalleryStructuredData() {
     '@type': ['ArtGallery', 'EventVenue'],
     '@id': `${SITE_URL}/#organization`,
     name: SITE_NAME,
+    alternateName: ['스페이스 디디에프', '디디에프'],
     url: absoluteUrl('/'),
     description: '광주 동구 충장로에 위치한 전시공간 및 전시 대관이 가능한 대안 예술 공간 Space DDF.',
     logo: absoluteUrl('/apple-touch-icon.png'),

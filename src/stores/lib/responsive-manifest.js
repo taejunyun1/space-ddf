@@ -943,6 +943,178 @@ const responsiveManifest = {
         }
       ]
     },
+    "dokkaebi": {
+      "img1": [
+        {
+          "width": 508,
+          "src": "/img/responsive/show/dokkaebi/img1-508w.webp"
+        },
+        {
+          "width": 903,
+          "src": "/img/responsive/show/dokkaebi/img1-903w.webp"
+        }
+      ],
+      "img2": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/dokkaebi/img2-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/dokkaebi/img2-1280w.webp"
+        }
+      ],
+      "img3": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/dokkaebi/img3-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/dokkaebi/img3-1280w.webp"
+        }
+      ],
+      "img4": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/dokkaebi/img4-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/dokkaebi/img4-1280w.webp"
+        }
+      ],
+      "img5": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/dokkaebi/img5-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/dokkaebi/img5-1280w.webp"
+        }
+      ],
+      "img6": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/dokkaebi/img6-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/dokkaebi/img6-1280w.webp"
+        }
+      ],
+      "img7": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/dokkaebi/img7-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/dokkaebi/img7-1280w.webp"
+        }
+      ],
+      "img8": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/dokkaebi/img8-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/dokkaebi/img8-1280w.webp"
+        }
+      ],
+      "img9": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/dokkaebi/img9-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/dokkaebi/img9-1280w.webp"
+        }
+      ],
+      "img10": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/dokkaebi/img10-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/dokkaebi/img10-1280w.webp"
+        }
+      ],
+      "img11": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/dokkaebi/img11-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/dokkaebi/img11-1280w.webp"
+        }
+      ],
+      "img12": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/dokkaebi/img12-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/dokkaebi/img12-1280w.webp"
+        }
+      ],
+      "img13": [
+        {
+          "width": 480,
+          "src": "/img/responsive/show/dokkaebi/img13-480w.webp"
+        },
+        {
+          "width": 853,
+          "src": "/img/responsive/show/dokkaebi/img13-853w.webp"
+        }
+      ],
+      "img14": [
+        {
+          "width": 480,
+          "src": "/img/responsive/show/dokkaebi/img14-480w.webp"
+        },
+        {
+          "width": 853,
+          "src": "/img/responsive/show/dokkaebi/img14-853w.webp"
+        }
+      ],
+      "img15": [
+        {
+          "width": 480,
+          "src": "/img/responsive/show/dokkaebi/img15-480w.webp"
+        },
+        {
+          "width": 853,
+          "src": "/img/responsive/show/dokkaebi/img15-853w.webp"
+        }
+      ],
+      "img16": [
+        {
+          "width": 480,
+          "src": "/img/responsive/show/dokkaebi/img16-480w.webp"
+        },
+        {
+          "width": 853,
+          "src": "/img/responsive/show/dokkaebi/img16-853w.webp"
+        }
+      ],
+      "img17": [
+        {
+          "width": 480,
+          "src": "/img/responsive/show/dokkaebi/img17-480w.webp"
+        },
+        {
+          "width": 853,
+          "src": "/img/responsive/show/dokkaebi/img17-853w.webp"
+        }
+      ]
+    },
     "doyoung": {
       "img1": [
         {
@@ -1823,6 +1995,178 @@ const responsiveManifest = {
         }
       ]
     },
+    "meme": {
+      "img1": [
+        {
+          "width": 576,
+          "src": "/img/responsive/show/meme/img1-576w.webp"
+        },
+        {
+          "width": 1024,
+          "src": "/img/responsive/show/meme/img1-1024w.webp"
+        }
+      ],
+      "img2": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img2-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img2-1280w.webp"
+        }
+      ],
+      "img3": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img3-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img3-1280w.webp"
+        }
+      ],
+      "img4": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img4-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img4-1280w.webp"
+        }
+      ],
+      "img5": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img5-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img5-1280w.webp"
+        }
+      ],
+      "img6": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img6-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img6-1280w.webp"
+        }
+      ],
+      "img7": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img7-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img7-1280w.webp"
+        }
+      ],
+      "img8": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img8-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img8-1280w.webp"
+        }
+      ],
+      "img9": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img9-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img9-1280w.webp"
+        }
+      ],
+      "img11": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img11-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img11-1280w.webp"
+        }
+      ],
+      "img12": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img12-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img12-1280w.webp"
+        }
+      ],
+      "img13": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img13-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img13-1280w.webp"
+        }
+      ],
+      "img14": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img14-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img14-1280w.webp"
+        }
+      ],
+      "img15": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img15-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img15-1280w.webp"
+        }
+      ],
+      "img16": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img16-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img16-1280w.webp"
+        }
+      ],
+      "img17": [
+        {
+          "width": 480,
+          "src": "/img/responsive/show/meme/img17-480w.webp"
+        },
+        {
+          "width": 853,
+          "src": "/img/responsive/show/meme/img17-853w.webp"
+        }
+      ],
+      "img22": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/meme/img22-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/meme/img22-1280w.webp"
+        }
+      ]
+    },
     "pingpong-2022": {
       "img1": [
         {
@@ -2116,6 +2460,118 @@ const responsiveManifest = {
         {
           "width": 1280,
           "src": "/img/responsive/show/seokwoo/img13-1280w.webp"
+        }
+      ]
+    },
+    "seungwan": {
+      "img1": [
+        {
+          "width": 541,
+          "src": "/img/responsive/show/seungwan/img1-541w.webp"
+        },
+        {
+          "width": 963,
+          "src": "/img/responsive/show/seungwan/img1-963w.webp"
+        }
+      ],
+      "img2": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/seungwan/img2-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/seungwan/img2-1280w.webp"
+        }
+      ],
+      "img3": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/seungwan/img3-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/seungwan/img3-1280w.webp"
+        }
+      ],
+      "img4": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/seungwan/img4-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/seungwan/img4-1280w.webp"
+        }
+      ],
+      "img5": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/seungwan/img5-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/seungwan/img5-1280w.webp"
+        }
+      ],
+      "img6": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/seungwan/img6-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/seungwan/img6-1280w.webp"
+        }
+      ],
+      "img7": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/seungwan/img7-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/seungwan/img7-1280w.webp"
+        }
+      ],
+      "img8": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/seungwan/img8-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/seungwan/img8-1280w.webp"
+        }
+      ],
+      "img9": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/seungwan/img9-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/seungwan/img9-1280w.webp"
+        }
+      ],
+      "img10": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/seungwan/img10-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/seungwan/img10-1280w.webp"
+        }
+      ],
+      "img11": [
+        {
+          "width": 720,
+          "src": "/img/responsive/show/seungwan/img11-720w.webp"
+        },
+        {
+          "width": 1280,
+          "src": "/img/responsive/show/seungwan/img11-1280w.webp"
         }
       ]
     },

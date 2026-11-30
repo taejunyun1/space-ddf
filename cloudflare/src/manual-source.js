@@ -44,6 +44,7 @@ function numberOrNull(value) {
 // shape the shared upsert helpers expect. Throws on missing required fields.
 export function buildManualExhibition(input = {}) {
   const title = clean(input.title)
+  const invalidTitle = title.replace(/\s/g, '') === '팝업레이어알림'
   const venueName = clean(input.venue || input.venueName)
 
   if (!title) throw new Error('title is required')
@@ -85,11 +86,11 @@ export function buildManualExhibition(input = {}) {
     categories: toArray(input.categories),
     archiveType: normalizeArchiveType(clean(input.archiveType) || inferArchiveType({ title, venueName }, { description })),
     regionConfidence: 'high',
-    reviewReason: null,
+    reviewReason: invalidTitle ? 'invalid_exhibition_title' : null,
     thumbnailUrl: clean(input.thumbnail || input.thumbnailUrl),
     sourceName: clean(input.sourceName) || venueName,
     sourceType: 'manual',
-    visibility: input.visibility === 'review' || input.visibility === 'hidden' ? input.visibility : 'public',
+    visibility: invalidTitle ? 'review' : input.visibility === 'review' || input.visibility === 'hidden' ? input.visibility : 'public',
     scrapedAt,
     payload: { manual: true },
     dedupeKey: [normalizeForKey(title), normalizedVenueName, startDate].join('|'),

@@ -29,7 +29,8 @@ test('show and project records expose compact poster thumbnails', () => {
 })
 
 test('current exhibition is compact and mobile discovery remains in document flow', () => {
-  assert.match(source, /selectCurrentShow\([^)]+\)\s*\|\|\s*store\.showsSortedDesc\[0\]/)
+  assert.doesNotMatch(source, /selectCurrentShow\([^)]+\)\s*\|\|/)
+  assert.match(source, /현재 전시준비중입니다/)
   assert.match(source, /\.current-record\s*{[^}]*min-height:\s*352px/)
   assert.match(source, /grid-template-columns:\s*260px minmax\(0,\s*1fr\)/)
 

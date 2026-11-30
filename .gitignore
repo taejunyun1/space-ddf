@@ -4,6 +4,12 @@ node_modules
 /release
 .worktrees
 
+# generated local tooling and verification artifacts
+/.playwright-cli/
+/.superpowers/brainstorm/
+/.wrangler/
+/output/
+
 
 # local env files
 .env.local

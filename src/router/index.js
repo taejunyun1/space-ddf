@@ -4,11 +4,26 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     {
+      path: '/pavilion-map',
+      name: 'pavilion-map',
+      component: () => import('@/views/PavilionMapView.vue'),
+    },
+    {
       path: '/',
       name: 'home',
       component: () => import('@/views/HomeView.vue'),
       alias: ['/home'] // ← /home도 동일 컴포넌트로 매칭
       // 혹은: { path: '/home', redirect: { name: 'home' } }
+    },
+    {
+      path: '/archive',
+      name: 'artist-archive',
+      component: () => import('@/views/ArtistArchiveView.vue'),
+    },
+    {
+      path: '/archive/artists/:name',
+      name: 'artist-detail',
+      component: () => import('@/views/ArtistArchiveView.vue'),
     },
     {
       path: '/archive-map',

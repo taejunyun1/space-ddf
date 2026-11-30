@@ -1,0 +1,120 @@
+/** Curated public calendar snapshot. Duplicate/conflicting sessions are merged and disclosed.
+ * Association is by pavilion; an event location must be confirmed separately when not published.
+ * Recheck the official calendar when adding/updating events. No private events are included.
+ */
+export const PAVILION_EVENTS_CHECKED_AT = '2026-09-06'
+export const PAVILION_EVENTS_SOURCE_URL = "https://gwangjubiennalepavilion.org/2026/events/public/"
+export const pavilionEvents = [
+  {
+    "id": "malta-how-does-it-feel-1",
+    "venueSlug": "horanggasy-art-polygon",
+    "date": "2026-09-06",
+    "titleKo": "어떤 기분인가요? — 타라 달리",
+    "titleEn": "How Does It Feel? — Tara Dalli",
+    "kind": "performance",
+    "descriptionKo": "몰타 파빌리온의 아트 폴리곤·글라스 폴리곤을 잇는 신체 퍼포먼스.",
+    "descriptionEn": "A movement performance across the Malta Pavilion’s Art Polygon and Glass Polygon.",
+    "startAt": "2026-09-06T11:00:00+09:00",
+    "endAt": null,
+    "noteKo": "공식 중복 일정의 종료 시간이 11:20 / 11:30으로 다릅니다. 현장 확인이 필요합니다.",
+    "noteEn": "Duplicate official entries list different end times (11:20 / 11:30). Please confirm on site.",
+    "sourceUrl": "https://gwangjubiennalepavilion.org/2026/events/public/",
+    "calendarUrl": "https://bcalendar.com/0Oz6axWILQHyivzNeaOZ"
+  },
+  {
+    "id": "malta-how-does-it-feel-2",
+    "venueSlug": "horanggasy-art-polygon",
+    "date": "2026-09-06",
+    "titleKo": "어떤 기분인가요? — 타라 달리",
+    "titleEn": "How Does It Feel? — Tara Dalli",
+    "kind": "performance",
+    "descriptionKo": "몰타 파빌리온의 아트 폴리곤·글라스 폴리곤을 잇는 신체 퍼포먼스.",
+    "descriptionEn": "A movement performance across the Malta Pavilion’s Art Polygon and Glass Polygon.",
+    "startAt": "2026-09-06T13:00:00+09:00",
+    "endAt": "2026-09-06T13:20:00+09:00",
+    "noteKo": null,
+    "noteEn": null,
+    "sourceUrl": "https://gwangjubiennalepavilion.org/2026/events/public/",
+    "calendarUrl": "https://bcalendar.com/0Oz6axWILQHyivzNeaOZ"
+  },
+  {
+    "id": "malta-how-does-it-feel-3",
+    "venueSlug": "horanggasy-art-polygon",
+    "date": "2026-09-06",
+    "titleKo": "어떤 기분인가요? — 타라 달리",
+    "titleEn": "How Does It Feel? — Tara Dalli",
+    "kind": "performance",
+    "descriptionKo": "몰타 파빌리온의 아트 폴리곤·글라스 폴리곤을 잇는 신체 퍼포먼스.",
+    "descriptionEn": "A movement performance across the Malta Pavilion’s Art Polygon and Glass Polygon.",
+    "startAt": "2026-09-06T15:30:00+09:00",
+    "endAt": "2026-09-06T15:50:00+09:00",
+    "noteKo": null,
+    "noteEn": null,
+    "sourceUrl": "https://gwangjubiennalepavilion.org/2026/events/public/",
+    "calendarUrl": "https://bcalendar.com/0Oz6axWILQHyivzNeaOZ"
+  },
+  {
+    "id": "greenland-healing-sound-bath",
+    "venueSlug": "heegyeongru",
+    "date": "2026-09-06",
+    "titleKo": "힐링 사운드 바스",
+    "titleEn": "Healing Sound Bath",
+    "kind": "program",
+    "descriptionKo": "희경루에서 제시 클레만의 작업과 함께하는 명상·호흡 프로그램. 흰색 의상 권장.",
+    "descriptionEn": "Meditation and breath work with Jessie Kleemann’s installation at Heekyungru. White attire encouraged.",
+    "startAt": "2026-09-06T11:00:00+09:00",
+    "endAt": null,
+    "noteKo": "공식 일정의 종료 시간 표기가 불명확합니다. 종료 시간은 현장에서 확인해 주세요.",
+    "noteEn": "The official end time is unclear; please confirm with the organizer.",
+    "sourceUrl": "https://gwangjubiennalepavilion.org/2026/events/public/",
+    "calendarUrl": "https://bcalendar.com/0Oz6axWILQHyivzNeaOZ"
+  },
+  {
+    "id": "poland-curatorial-tour",
+    "venueSlug": "leeleenam-studio",
+    "date": "2026-09-06",
+    "titleKo": "폴란드 파빌리온 큐레이터 투어",
+    "titleEn": "Poland Pavilion Curatorial Tour",
+    "kind": "tour",
+    "descriptionKo": "이이남스튜디오에서 진행하는 폴란드 파빌리온 큐레이터 투어.",
+    "descriptionEn": "A curatorial tour of the Poland Pavilion at Leeleenam Studio.",
+    "startAt": null,
+    "endAt": null,
+    "noteKo": "공식 캘린더에 12:00 / 19:00 일정이 중복되어 있습니다. 참가 전 시작·종료 시간을 주최 측에 확인해 주세요.",
+    "noteEn": "Official entries conflict (12:00 / 19:00). Confirm the start and end times with the organizer before attending.",
+    "sourceUrl": "https://gwangjubiennalepavilion.org/2026/events/public/",
+    "calendarUrl": "https://bcalendar.com/0Oz6axWILQHyivzNeaOZ"
+  },
+  {
+    "id": "austria-workshop-2026-10-17",
+    "venueSlug": "eunam-museum-of-art",
+    "date": "2026-10-17",
+    "titleKo": "오스트리아 파빌리온 워크숍",
+    "titleEn": "Austria Pavilion Workshop",
+    "kind": "workshop",
+    "descriptionKo": "사물에서 출발하는 글쓰기와 종이 조형 워크숍.",
+    "descriptionEn": "Experimental writing and paper-figure making.",
+    "startAt": null,
+    "endAt": null,
+    "noteKo": "공식 캘린더에는 종일 일정으로 등록되어 있습니다. 세부 시간·장소·참가 방법은 주최 측 안내를 확인하세요.",
+    "noteEn": "Listed as an all-day calendar entry. Confirm session time, location and participation details with the organizer.",
+    "sourceUrl": "https://gwangjubiennalepavilion.org/2026/events/public/",
+    "calendarUrl": "https://bcalendar.com/0Oz6axWILQHyivzNeaOZ"
+  },
+  {
+    "id": "austria-workshop-2026-11-14",
+    "venueSlug": "eunam-museum-of-art",
+    "date": "2026-11-14",
+    "titleKo": "오스트리아 파빌리온 워크숍",
+    "titleEn": "Austria Pavilion Workshop",
+    "kind": "workshop",
+    "descriptionKo": "사물에서 출발하는 글쓰기와 종이 조형 워크숍. 11월 14일에는 작가가 함께합니다.",
+    "descriptionEn": "Experimental writing and paper-figure making. The artist will attend on November 14.",
+    "startAt": null,
+    "endAt": null,
+    "noteKo": "공식 캘린더에는 종일 일정으로 등록되어 있습니다. 세부 시간·장소·참가 방법은 주최 측 안내를 확인하세요.",
+    "noteEn": "Listed as an all-day calendar entry. Confirm session time, location and participation details with the organizer.",
+    "sourceUrl": "https://gwangjubiennalepavilion.org/2026/events/public/",
+    "calendarUrl": "https://bcalendar.com/0Oz6axWILQHyivzNeaOZ"
+  }
+]

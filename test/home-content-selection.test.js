@@ -20,6 +20,16 @@ test('an active featured Show wins the hero selection', () => {
   assert.equal(selectCurrentShow([first, featured], featured, now), featured)
 })
 
+test('Current Show expires at midnight in Seoul after its final exhibition day', () => {
+  const ended = { type: 'show', slug: 'radar', startDate: '2026-08-22', endDate: '2026-09-08' }
+  const upcoming = { type: 'show', slug: 'next', startDate: '2026-09-12', endDate: '2026-09-20' }
+  const shows = [ended, upcoming]
+  assert.equal(selectCurrentShow(shows, ended, new Date('2026-09-08T14:59:59.999Z')), ended)
+  assert.equal(selectCurrentShow(shows, ended, new Date('2026-09-08T15:00:00.000Z')), null)
+  assert.equal(selectCurrentShow(shows, ended, new Date('2026-09-11T03:00:00.000Z')), null)
+  assert.equal(selectCurrentShow(shows, ended, new Date('2026-09-11T15:00:00.000Z')), upcoming)
+})
+
 test('Recent Updated sorts managed content by publication time before exhibition dates', () => {
   const newlyPublishedArchive = { slug: 'old-show', publishedAt: '2026-08-07T09:00:00Z', startDate: '2021-01-01' }
   const olderPublication = { slug: 'new-show', publishedAt: '2026-08-06T09:00:00Z', startDate: '2026-08-01' }

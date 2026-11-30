@@ -57,3 +57,14 @@ test('credit summaries group names and never expose contributor URLs', () => {
   assert.equal(summary, 'Artists 김현석, 신혜란, Curating 신수와')
   assert.doesNotMatch(summary, /instagram\.com|https?:\/\//)
 })
+
+test('public curating credits hide the requested name without changing original records', () => {
+  const records = ['Curating 최하얀', { label: '기획', value: '최하얀', url: 'https://example.com' }, 'Curating 김민지 김소진 최하얀', 'Artists 김경모']
+  const original = JSON.stringify(records)
+  const summary = creditLinks.formatCreditSummary(records)
+  assert.doesNotMatch(summary, /최하얀/)
+  assert.match(summary, /Curating 김민지 김소진/)
+  assert.match(summary, /Artists 김경모/)
+  assert.equal(JSON.stringify(records), original)
+  assert.equal(creditLinks.groupContentCredits(['Curating 최하얀']).standard.find(group => group.label === 'Curating').entries.length, 0)
+})

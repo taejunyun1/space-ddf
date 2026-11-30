@@ -103,16 +103,74 @@ test('content manager exposes an explicit save action for draft edits', () => {
   assert.match(panel, /\$emit\('save'\)/)
 })
 
+test('content manager serializes image work and rejects stale save or upload responses', () => {
+  const manager = read('src/views/AdminContentsView.vue')
+
+  assert.match(manager, /mergeUploadedAsset/)
+  assert.match(manager, /nextAssetSortOrder/)
+  assert.match(manager, /canApplyAsyncResult/)
+  assert.match(manager, /isSameContentSelection/)
+  assert.match(manager, /await assetQueue/)
+  assert.match(manager, /publicationBusy/)
+  assert.match(manager, /pendingAssetCount\.value > 0 \|\| saveState\.value === 'saving'/)
+  assert.doesNotMatch(manager, /draft\.value\s*=\s*saved/)
+  assert.match(manager, /:asset-busy="assetBusy"/)
+})
+
+test('image editor explains single and multiple roles and exposes loading failures', () => {
+  const editor = read('src/components/admin/ContentEditor.vue')
+  const panel = read('src/components/admin/ContentPublishPanel.vue')
+
+  assert.match(editor, /대표 포스터 · 1장/)
+  assert.match(editor, /목록 프리뷰 · 1장/)
+  assert.match(editor, /갤러리 · 여러 장/)
+  assert.match(editor, /이미지를 불러오지 못했습니다/)
+  assert.match(editor, /:disabled="assetBusy"/)
+  assert.match(panel, /assetBusy/)
+  assert.match(panel, /이미지 처리 중/)
+  assert.match(panel, /콘텐츠 복제[^\n]*:disabled="assetBusy"|:disabled="assetBusy"[^\n]*콘텐츠 복제/)
+  assert.match(panel, /휴지통으로 이동[^\n]*:disabled="assetBusy"|:disabled="assetBusy"[^\n]*휴지통으로 이동/)
+})
+
+test('published content can refresh its public snapshot after image changes', () => {
+  const panel = read('src/components/admin/ContentPublishPanel.vue')
+  const manager = read('src/views/AdminContentsView.vue')
+
+  assert.match(panel, /업데이트 공개/)
+  assert.match(panel, /\$emit\('publish'\)/)
+  assert.match(panel, /비공개 전환/)
+  assert.match(manager, /업데이트를 공개했습니다/)
+})
+
 test('detail text splits blank-line separated copy into distinct paragraphs', async () => {
   const { splitContentParagraphs } = await import('../src/lib/content-text.js')
 
   assert.deepEqual(
-    splitContentParagraphs('첫 번째 문단\n두 번째 문단\n\n세 번째 문단'),
-    ['첫 번째 문단', '두 번째 문단', '세 번째 문단'],
+    splitContentParagraphs('첫 번째 문장 \n두 번째 문장\n\n세 번째 문단'),
+    ['첫 번째 문장 두 번째 문장', '세 번째 문단'],
+  )
+  assert.deepEqual(
+    splitContentParagraphs('국제 네트\n워크를 만들고 \n문장을 잇는다.'),
+    ['국제 네트워크를 만들고 문장을 잇는다.'],
+  )
+  assert.deepEqual(
+    splitContentParagraphs('첫 문단입니다.\n둘째 문단입니다.'),
+    ['첫 문단입니다.', '둘째 문단입니다.'],
+  )
+  assert.deepEqual(
+    splitContentParagraphs('한국어 소개입니다. \n2026 English introduction'),
+    ['한국어 소개입니다.', '2026 English introduction'],
   )
   assert.deepEqual(splitContentParagraphs(['첫 번째\n\n두 번째', '세 번째']), [
     '첫 번째', '두 번째', '세 번째',
   ])
+})
+
+test('public content snapshots preserve real paragraphs instead of hard-wrapped lines', () => {
+  const api = read('src/server/content-api.mjs')
+
+  assert.match(api, /import \{ splitContentParagraphs \} from ['"]\.\.\/lib\/content-text\.js['"];?/)
+  assert.match(api, /function publicBody\(body\) \{\s*return splitContentParagraphs\(body\)\s*\}/)
 })
 
 test('content editor makes Show or Project explicit and removes manual exposure switches', () => {

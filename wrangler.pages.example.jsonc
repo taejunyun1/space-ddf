@@ -6,6 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
     "MANAGE_AUTH_USER": "ddf",
+    "TURNSTILE_SITE_KEY": "REPLACE_WITH_PUBLIC_TURNSTILE_SITE_KEY",
     "TURNSTILE_EXPECTED_HOSTNAME": "spaceddf.xyz"
   },
   "d1_databases": [

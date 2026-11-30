@@ -12,6 +12,7 @@
     </router-link>
 
     <button
+      v-if="!isPavilionPage"
       ref="menuButtonRef"
       class="hamburger"
       type="button"
@@ -22,17 +23,18 @@
     >
       <span class="menu-pulse" aria-hidden="true"></span>
     </button>
-      <nav class="archive-site-nav" aria-label="콘텐츠 바로가기">
+      <nav v-if="!isPavilionPage && !isPathfinderPage" class="archive-site-nav" aria-label="콘텐츠 바로가기">
         <router-link to="/home#show" :class="{ active: activeTopSection === 'show' }">Show</router-link>
         <router-link to="/home#project" :class="{ active: activeTopSection === 'project' }">Project</router-link>
-        <router-link to="/archive-map">Archive</router-link>
+        <router-link to="/archive">Archive</router-link>
         <router-link to="/rental">Rental</router-link>
       </nav>
     </header>
 
-    <div v-if="isAsideOpen" class="backdrop" @click="closeAside"></div>
+    <div v-if="isAsideOpen && !isPavilionPage" class="backdrop" @click="closeAside"></div>
 
     <aside
+      v-if="!isPavilionPage"
       id="app-aside"
       ref="asideRef"
       class="section-left index-drawer"
@@ -42,18 +44,19 @@
       @keydown.esc="closeAside"
       tabindex="-1"
     >
-      <header class="drawer-head"><strong>Menu</strong><span>04</span><button type="button" aria-label="Close sidebar" @click="closeAside">×</button></header>
+      <header class="drawer-head"><strong>Menu</strong><span>05</span><button type="button" aria-label="Close sidebar" @click="closeAside">×</button></header>
       <nav class="drawer-nav" aria-label="주요 페이지">
         <router-link to="/home#show" @click="closeAside"><span>Show</span><small>01</small></router-link>
         <router-link to="/home#project" @click="closeAside"><span>Project</span><small>02</small></router-link>
-        <router-link to="/archive-map" @click="closeAside"><span>Archive</span><small>03</small></router-link>
+        <router-link to="/archive" @click="closeAside"><span>Archive</span><small>03</small></router-link>
         <router-link to="/rental" @click="closeAside"><span>Rental</span><small>04</small></router-link>
+        <router-link to="/archive-map" @click="closeAside"><span>패스파인더 ↗</span><small>05</small></router-link>
       </nav>
       <p class="drawer-copy">광주 충장로에 위치한 스페이스 DDF는 동시대 사진과 이미지 기반 작업을 중심으로 전시와 프로젝트를 이어가는 대안 예술 공간입니다.</p>
       <section class="drawer-location" aria-labelledby="drawer-location-title">
         <h3 id="drawer-location-title">Location</h3>
         <address>광주광역시 동구 충장로46번길 8-8 1층</address>
-        <p>11:00–18:00 · 월요일 및 공휴일 휴관</p>
+        <p>운영시간·휴관일은 전시별 상세 안내를 확인해주세요.</p>
         <a href="mailto:space.ddf@gmail.com">space.ddf@gmail.com ↗</a>
         <a href="https://www.instagram.com/space.ddf" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
       </section>
@@ -71,6 +74,8 @@ import { computed, ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
+const isPathfinderPage = computed(() => ['regional-archive', 'archive-route'].includes(route.name))
+const isPavilionPage = computed(() => route.name === 'pavilion-map')
 const isAsideOpen = ref(false)
 const asideRef = ref(null)
 const menuButtonRef = ref(null)
@@ -391,9 +396,10 @@ overscroll-behavior: none;
 .drawer-copyright { margin: auto 0 0; padding: 16px; color: var(--ddf-muted); font: 10px/1.3 var(--ddf-font-mono); }
 
 @media (max-width: 700px) {
-  .archive-site-header { grid-template-columns: 1fr 1fr; }
-  .archive-site-nav { display: none; }
-  .hamburger { grid-column: 2; }
+  .archive-site-header { grid-template-columns: 36px minmax(0, 1fr) 44px; padding: 0 8px; }
+  .archive-site-nav { display: flex; justify-content: center; gap: 14px; }
+  .archive-site-nav a { font-size: 10px; }
+  .hamburger { grid-column: 3; }
   .section-left { width: min(360px, 88vw); }
 }
 

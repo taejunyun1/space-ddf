@@ -1,0 +1,37 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+let buildArtistArchive, filterArtists
+ test.before(async () => ({ buildArtistArchive, filterArtists } = await import('../src/lib/artist-archive.mjs')))
+test('artist index excludes credit roles and URLs, separates names and deduplicates appearances', () => {
+ const show = {slug:'test',title:'전시',dateRange:'2025.01.01',credits:['Artists 박한얼 최찬','Artists 윤태준 https://example.com','Curating 기획자','Artists 윤태준']}
+ const rows=buildArtistArchive([show,show])
+ assert.deepEqual(rows.map(r=>r.name),['박한얼','윤태준','최찬'])
+ assert.equal(rows[1].exhibitions.length,1)
+ assert.equal(rows[1].exhibitions[0].year,'2025')
+})
+test('legacy wrong credit resolves to the solo artist and institutions stay distinct',()=>{
+ const rows=buildArtistArchive([{slug:'fragile',title:'<fragile> 신수와 개인전',credits:['Artists 윤태준']},{slug:'swiss',title:'Showcase',credits:['Artists CAU, ECAL, Gwangju Univ.']}])
+ assert.ok(rows.some(r=>r.name==='신수와'))
+ assert.ok(!rows.some(r=>r.name==='윤태준'))
+ assert.equal(rows.filter(r=>r.institution).length,3)
+})
+test('search matches exhibition title with year and preserves verified contact fields',()=>{
+ const rows=buildArtistArchive([{slug:'one',title:'Water Photo',startDate:'2024-01-01',credits:['Artists 윤태준']}],{'윤태준':{website:'https://www.taejunyun.com/'}})
+ assert.equal(filterArtists(rows,'water','2024').length,1)
+ assert.equal(filterArtists(rows,'윤태준','2025').length,0)
+ assert.equal(rows[0].website,'https://www.taejunyun.com/')
+ assert.equal(rows[0].email,undefined)
+})
+test('source retains all Show folders while public artist index excludes hidden exhibitions', async () => {
+ const fs = require('node:fs')
+ const path = require('node:path')
+ const { exportStaticContent } = await import('../scripts/export-static-content.mjs')
+ const shows = exportStaticContent().contents.filter(item => item.type === 'show')
+ const folders = fs.readdirSync(path.join(__dirname, '../src/assets/show'), {withFileTypes:true}).filter(item=>item.isDirectory())
+ for (const folder of folders) assert.ok(shows.some(show=>show.slug===folder.name), `Missing Show record: ${folder.name}`)
+ const rows = buildArtistArchive(shows)
+ assert.ok(!rows.some(artist => artist.name === '강산'))
+ assert.ok(rows.some(artist => artist.name === '윤태준'))
+ assert.ok(!rows.some(row=>row.exhibitions.some(show=>show.slug==='meme')))
+ assert.ok(!rows.some(row=>row.exhibitions.some(show=>show.slug==='seungwan')))
+})

@@ -664,3 +664,24 @@ disqualifying 라벨 없음(공간만 불명)         → visibility='review'로
 4. /api/archive/crawl/runs 에 gwangju-museum-* 성공 row 확인
 5. /api/archive/exhibitions?visibility=review 로 검수 후보 확인
 ```
+
+
+## 2026 파빌리온 장소 지도
+
+`/pavilion-map`은 기존 `ArchiveMap`과 구글 지도 로더를 사용해 공식 Venues 24개를 표시합니다. 아카이브의 별도 링크 또는 메뉴에서 새 탭으로 접근합니다. 독립 페이지 상단에는 DDF 로고만 표시하며 사이트 메뉴와 아카이브 탭은 표시하지 않습니다. `src/data/pavilion-venues.mjs`의 공식 상세 운영시간과 지도 좌표는 2026-09-06 확인 스냅샷입니다. 실시간 영업 상태가 아니며, 특별 일정·미운영 공지와 좌표가 공유된 장소의 설명을 함께 표시합니다.
+
+출발지는 방문자의 현재 위치입니다. `내 위치로 길찾기` 버튼을 누른 경우에만 위치 권한을 요청하고, 확인한 위치에서 경로를 조회합니다. 위치를 사용할 수 없어도 외부 지도에서 출발지를 설정할 수 있습니다. 선택 장소의 대중교통 및 자동차 경로를 Google Routes로 비교하며 택시는 자동차 이동시간 기준입니다. 배차 대기시간과 택시 요금은 제공하지 않습니다. 모드별 시간 제한과 실패 처리를 적용하며, 미지원 또는 오류 시 수치를 만들지 않고 구글·네이버 길찾기를 제공합니다.
+
+예상시간 표시에는 기존 `VITE_GOOGLE_MAPS_API_KEY` 프로젝트의 **Maps JavaScript API와 Routes API**가 모두 필요합니다. 기존 키의 API 제한에도 Routes API가 허용되어야 합니다. HTTP referrer 제한은 유지하며 실제 배포 도메인만 사용합니다. API 설정 변경은 계정 소유자 승인 후 진행합니다. 2026-09-06 검증 당시 Routes API는 `403 SERVICE_DISABLED`를 반환했으므로 활성화 후 실제 광주 대중교통·자동차 경로 응답과 지원 범위를 확인해야 합니다.
+
+공식 설정 안내: https://developers.google.com/maps/documentation/javascript/routes/start
+
+현재 제공 화면은 별도 인증 없이 지도·운영시간·현재 위치 기반 외부 길찾기를 제공합니다. `VITE_PAVILION_ROUTE_TIMES_ENABLED`의 기본값은 false이며 Routes 요청과 시간 조회 UI를 비활성화합니다. API 활성화와 실제 경로 검증 후 true로 빌드하면 시간 비교를 사용할 수 있습니다. 위치를 얻어도 공유 URL에는 위치 좌표를 저장하지 않습니다.
+
+## Pavilion public events
+
+The standalone pavilion guide uses the curated snapshot in `src/data/pavilion-events.mjs`. Only publicly listed programs are included. On 2026-09-06, September–November were checked against the calendar embedded at https://gwangjubiennalepavilion.org/2026/events/public/. Seven current/future sessions were retained after merging duplicate/conflicting entries. Older opening receptions are outside this snapshot.
+
+To maintain it, verify an event on the public calendar, match its pavilion to a venue slug, add both-language titles/descriptions and its date, and update the checked date. Timed events require ISO timestamps with `+09:00`; omit unconfirmed times and explain ambiguity in the notes. A pavilion association does not prove the actual event location. Do not invent a venue or use private events. Rebuild and deploy after data changes. This is not an automatic event-feed integration.
+
+Countdowns update every minute and when returning to the tab, using Asia/Seoul calendar dates. Known ended sessions lose their badges; date-only/time-unconfirmed events remain D-day until the Korean day ends. Native details display event descriptions without injecting source HTML.

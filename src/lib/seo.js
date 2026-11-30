@@ -1,3 +1,7 @@
+import { buildArtistArchive } from './artist-archive.mjs'
+import { artistContacts } from '../data/artist-contacts.mjs'
+import { artistSeo } from './artist-seo.mjs'
+import { SITE_TITLE, SITE_DESCRIPTION, PAGE_SEO, pageStructuredData } from '@/lib/page-seo.mjs'
 import { useContentStore } from '@/stores/content'
 import { parseDateRange } from '@/stores/lib/date-helpers'
 import {
@@ -9,14 +13,14 @@ import {
 
 const SITE_URL = 'https://spaceddf.xyz'
 const SITE_NAME = 'Space DDF'
-const DEFAULT_TITLE = 'Space DDF - 광주 전시공간 · 전시 대관 · 대안 예술 공간'
-const DEFAULT_DESCRIPTION = 'Space DDF는 광주 동구 충장로에 위치한 대안 예술 공간입니다. 사진, 미디어아트, 설치 등 실험적 전시와 전시 대관, 워크숍, 오픈 포트폴리오 프로그램을 운영합니다.'
+const DEFAULT_TITLE = SITE_TITLE
+const DEFAULT_DESCRIPTION = SITE_DESCRIPTION
 const DEFAULT_IMAGE = '/og-default.jpg'
 const DEFAULT_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
-const ARCHIVE_TITLE = '지역 전시·상영 아카이브 | Space DDF'
-const ARCHIVE_DESCRIPTION = '광주, 전주, 전남 지역의 전시와 상영 정보를 지도와 리스트로 모아보는 Space DDF 지역 전시·상영 아카이브입니다.'
-const ARCHIVE_ROUTE_TITLE = '진행 중 전시 길찾기 | Space DDF'
-const ARCHIVE_ROUTE_DESCRIPTION = '현재 위치, 광주비엔날레전시관, ACC에서 진행 중인 지역 전시장까지 이동 경로를 선택합니다.'
+const ARCHIVE_TITLE = PAGE_SEO['/archive-map'].title
+const ARCHIVE_DESCRIPTION = PAGE_SEO['/archive-map'].description
+const ARCHIVE_ROUTE_TITLE = PAGE_SEO['/archive-route'].title
+const ARCHIVE_ROUTE_DESCRIPTION = PAGE_SEO['/archive-route'].description
 
 function compactText(value) {
   return String(value || '')
@@ -100,6 +104,7 @@ function artGalleryStructuredData() {
     '@type': ['ArtGallery', 'EventVenue'],
     '@id': `${SITE_URL}/#organization`,
     name: SITE_NAME,
+    alternateName: ['스페이스 디디에프', '디디에프'],
     url: absoluteUrl('/'),
     description: '광주 동구 충장로에 위치한 전시공간 및 전시 대관이 가능한 대안 예술 공간 Space DDF.',
     logo: absoluteUrl('/apple-touch-icon.png'),
@@ -127,8 +132,6 @@ function artGalleryStructuredData() {
 
 function detailStructuredData(item, canonical, description, image) {
   const { start, end } = parseDateRange(item.dateRange)
-  const lastDate = end || start
-  const completed = lastDate && lastDate < new Date()
 
   return {
     '@context': 'https://schema.org',
@@ -146,7 +149,7 @@ function detailStructuredData(item, canonical, description, image) {
             '@type': 'ListItem',
             position: 2,
             name: item._kind === 'project' ? 'Project' : 'Show',
-            item: canonical,
+            item: absoluteUrl('/'),
           },
           {
             '@type': 'ListItem',
@@ -163,12 +166,10 @@ function detailStructuredData(item, canonical, description, image) {
         description,
         url: canonical,
         image: [image],
-        startDate: dateToIso(start),
-        endDate: dateToIso(end || start),
+        startDate: item.startDate || dateToIso(start),
+        endDate: item.endDate || dateToIso(end || start),
         eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-        eventStatus: completed
-          ? 'https://schema.org/EventCompleted'
-          : 'https://schema.org/EventScheduled',
+        eventStatus: 'https://schema.org/EventScheduled',
         location: {
           '@id': `${SITE_URL}/#organization`,
         },
@@ -181,73 +182,40 @@ function detailStructuredData(item, canonical, description, image) {
   }
 }
 
-function homeStructuredData() {
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'WebSite',
-        '@id': `${SITE_URL}/#website`,
-        url: absoluteUrl('/'),
-        name: SITE_NAME,
-        inLanguage: ['ko-KR', 'en'],
-        publisher: {
-          '@id': `${SITE_URL}/#organization`,
-        },
-      },
-      artGalleryStructuredData(),
-    ],
-  }
-}
-
-function archiveStructuredData() {
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'CollectionPage',
-        '@id': `${SITE_URL}/archive-map#webpage`,
-        url: absoluteUrl('/archive-map'),
-        name: ARCHIVE_TITLE,
-        description: ARCHIVE_DESCRIPTION,
-        inLanguage: 'ko-KR',
-        isPartOf: {
-          '@id': `${SITE_URL}/#website`,
-        },
-        publisher: {
-          '@id': `${SITE_URL}/#organization`,
-        },
-      },
-      artGalleryStructuredData(),
-    ],
-  }
-}
-
 export function updateSeo(route, pinia) {
   const store = useContentStore(pinia)
   const item = getItem(route, store)
+  const artist = route.name === 'artist-detail' ? buildArtistArchive(store.shows, artistContacts).find(entry => !entry.institution && entry.name.normalize('NFC') === String(route.params.name || '').normalize('NFC')) : null
+  const artistMeta = artist ? artistSeo(artist) : null
   const isNotFound = route.name === 'not-found'
+    || (route.name === 'artist-detail' && !artist)
+    || (['show-detail', 'project-detail'].includes(route.name) && !item)
+  const isArtistArchive = route.name === 'artist-archive'
   const isArchive = route.name === 'regional-archive'
   const isArchiveRoute = route.name === 'archive-route'
+  const isPavilion = route.name === 'pavilion-map'
   const isRental = route.name === 'rental'
-  const canonicalPath = item ? route.path : isRental ? RENTAL_CANONICAL_PATH : isArchive ? '/archive-map' : isArchiveRoute ? '/archive-route' : '/'
+  const canonicalPath = isNotFound ? route.path : artistMeta ? artistMeta.path : route.name === 'artist-detail' ? route.path : item ? route.path : isArtistArchive ? '/archive' : isRental ? RENTAL_CANONICAL_PATH : isArchive ? '/archive-map' : isArchiveRoute ? '/archive-route' : isPavilion ? '/pavilion-map' : '/'
   const canonical = absoluteUrl(canonicalPath)
-  const title = item
+  const title = artistMeta ? artistMeta.title : item
     ? `${compactText(item.title)} | ${SITE_NAME}`
     : isNotFound
       ? `페이지를 찾을 수 없습니다 | ${SITE_NAME}`
+      : isArtistArchive ? PAGE_SEO['/archive'].title
       : isArchive
         ? ARCHIVE_TITLE
         : isArchiveRoute
           ? ARCHIVE_ROUTE_TITLE
           : isRental
             ? RENTAL_TITLE
-            : DEFAULT_TITLE
-  const sourceDescription = item?.summary || item?.description || item?.body?.[0] || (isRental ? RENTAL_DESCRIPTION : isArchive ? ARCHIVE_DESCRIPTION : isArchiveRoute ? ARCHIVE_ROUTE_DESCRIPTION : DEFAULT_DESCRIPTION)
+            : isPavilion ? PAGE_SEO['/pavilion-map'].title : DEFAULT_TITLE
+  const sourceDescription = artistMeta?.description || item?.summary || item?.description || item?.body?.[0] || (isArtistArchive ? PAGE_SEO['/archive'].description : isRental ? RENTAL_DESCRIPTION : isArchive ? ARCHIVE_DESCRIPTION : isArchiveRoute ? ARCHIVE_ROUTE_DESCRIPTION : isPavilion ? PAGE_SEO['/pavilion-map'].description : DEFAULT_DESCRIPTION)
   const description = truncate(sourceDescription) || DEFAULT_DESCRIPTION
   const image = absoluteUrl(item?.hero || item?.thumb || DEFAULT_IMAGE)
-  const robots = isNotFound ? 'noindex, nofollow' : DEFAULT_ROBOTS
+  const robots = (isNotFound || route.name === 'admin') ? 'noindex, nofollow' : DEFAULT_ROBOTS
 
+  document.documentElement.lang = isPavilion ? 'en' : 'ko'
+  setMeta('property', 'og:locale', isPavilion ? 'en_US' : 'ko_KR')
   document.title = title
   setCanonical(canonicalPath)
   setMeta('name', 'description', description)
@@ -271,11 +239,9 @@ export function updateSeo(route, pinia) {
     setMeta('property', 'og:image:height', '630')
   }
 
-  setStructuredData(item
+  setStructuredData(artistMeta ? artistMeta.structuredData : item
     ? detailStructuredData(item, canonical, description, image)
     : isRental
       ? rentalStructuredData({ siteUrl: SITE_URL, venue: artGalleryStructuredData() })
-    : isArchive
-      ? archiveStructuredData()
-      : homeStructuredData())
+    : pageStructuredData(canonicalPath, artGalleryStructuredData()))
 }
