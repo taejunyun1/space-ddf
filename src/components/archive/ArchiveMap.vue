@@ -11,29 +11,31 @@
       </div>
     </div>
 
-    <div class="map-shell">
-      <div
-        ref="mapElement"
-        class="google-map-canvas"
-        :aria-label="`${title} 구글 지도`"
-      ></div>
+    <div class="map-layout">
+      <div class="map-shell">
+        <div
+          ref="mapElement"
+          class="google-map-canvas"
+          :aria-label="`${title} 구글 지도`"
+        ></div>
 
-      <div v-if="loading" class="map-loading" aria-hidden="true">
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
+        <div v-if="loading" class="map-loading" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
 
-      <div v-if="mapError" class="map-fallback" role="status">
-        <p>{{ mapError }}</p>
-      </div>
+        <div v-if="mapError" class="map-fallback" role="status">
+          <p>{{ mapError }}</p>
+        </div>
 
-      <div v-if="items.length === 0 && !loading" class="map-fallback" role="status">
-        <p>{{ emptyMessage }}</p>
-      </div>
+        <div v-if="items.length === 0 && !loading" class="map-fallback" role="status">
+          <p>{{ emptyMessage }}</p>
+        </div>
 
-      <div v-if="selectionUnavailable && !loading" class="map-notice" role="status">
-        <p>이 기록은 현재 지도 표시 대상이 아닙니다.</p>
+        <div v-if="selectionUnavailable && !loading" class="map-notice" role="status">
+          <p>이 기록은 현재 지도 표시 대상이 아닙니다.</p>
+        </div>
       </div>
 
       <aside v-if="selectedItem && showDetails" class="map-detail" aria-live="polite">
@@ -487,6 +489,11 @@ function markerStatus(current, next) {
   justify-content: flex-end;
 }
 
+.map-layout {
+  position: relative;
+  min-width: 0;
+}
+
 .map-shell {
   position: relative;
   min-height: 0;
@@ -599,6 +606,8 @@ function markerStatus(current, next) {
   background: rgba(255, 255, 255, 0.94);
   padding: 15px;
   backdrop-filter: blur(4px);
+  max-height: calc(100% - 36px);
+  overflow-y: auto;
 }
 
 .detail-kicker :deep(.ddf-pill) {
@@ -739,6 +748,16 @@ function markerStatus(current, next) {
   .map-shell {
     height: min(680px, 82dvh);
   }
+
+  .map-detail {
+    position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    margin-top: 14px;
+    background: var(--ddf-paper);
+    backdrop-filter: none;
+  }
 }
 
 @media (max-width: 680px) {
@@ -756,10 +775,6 @@ function markerStatus(current, next) {
   }
 
   .map-detail {
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
-    width: auto;
     padding: 13px;
   }
 

@@ -82,7 +82,7 @@
       <ArchiveRouteSelectionBar :selected-items="selectedRouteItems" />
     </section>
 
-    <div class="archive-map-panel">
+    <div ref="archiveMapPanel" class="archive-map-panel">
       <ArchiveMap
         :title="mapTitle"
         :cities="mapCities"
@@ -101,7 +101,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   archiveCities,
@@ -126,6 +126,7 @@ import ArchiveRouteSelectionBar from '@/components/archive/ArchiveRouteSelection
 const archiveItems = ref([])
 const isArchiveLoading = ref(true)
 const activeMobileView = ref('list')
+const archiveMapPanel = ref(null)
 const selectedTransport = ref(null)
 const transportError = ref(false)
 let transportController = null
@@ -175,6 +176,15 @@ const emptyMessage = computed(() => ongoingItems.value.length
 onMounted(loadArchiveItems)
 onBeforeUnmount(() => transportController?.abort())
 watch(mapSelectedItem, loadSelectedTransport, { immediate: true })
+
+watch(activeMobileView, async view => {
+  if (view !== 'map' || !window.matchMedia('(max-width: 1024px)').matches) return
+  await nextTick()
+  archiveMapPanel.value?.scrollIntoView({
+    block: 'start',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  })
+})
 
 function selectArchiveItem(id) {
   selectItem(id)
@@ -244,6 +254,7 @@ async function loadSelectedTransport(item) {
 
 .archive-map-panel {
   min-width: 0;
+  scroll-margin-top: 64px;
 }
 
 .archive-list-content {
