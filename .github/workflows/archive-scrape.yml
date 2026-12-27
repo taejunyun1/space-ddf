@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   scrape:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright 1.60 supports Chromium on this runner.
     defaults:
       run:
         working-directory: scrapers
