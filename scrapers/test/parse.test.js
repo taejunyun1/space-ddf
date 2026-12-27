@@ -62,6 +62,19 @@ describe('parseHouseCurrent', () => {
     })
   })
 
+  it('reads the artist before a bracketed title and the year after the date range', () => {
+    const text = [
+      '2026 광주미술상 올해의 청년작가',
+      '이조흠 [리듬, 유령들]',
+      '익숙한 것의 새로운 무대',
+      '□ 12.16 - 12.30.2026, 예술공간 집 □',
+    ].join('\n')
+
+    assert.deepEqual(parseHouseCurrent(text), {
+      title: '리듬, 유령들', artists: ['이조흠'], startDate: '2026-12-16', endDate: '2026-12-30',
+    })
+  })
+
   it('returns null when no exhibition is present', () => {
     assert.equal(parseHouseCurrent('Home\nABOUT US\nEXHIBITIONS'), null)
   })
